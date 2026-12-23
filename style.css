@@ -1,0 +1,53 @@
+*{box-sizing:border-box}
+body{--ink:#342750;--muted:#675d80;--blue:#8952d5;--bg:#fcfaff;--line:#e9e9eb;margin:0;background:var(--bg);color:var(--ink);font:16px "Microsoft YaHei","PingFang SC",sans-serif}
+.dark{--ink:#fafafa;--muted:#c6cce1;--blue:#9eafff;--bg:#191c2d;--line:#353a50;color-scheme:dark}
+a,button{color:inherit;text-decoration:none;cursor:pointer}
+button{background:none;border:none;font:inherit;padding:0}
+header{border-bottom:1px solid var(--line)}
+.bar,main,footer{width:min(1190px,89%);margin:auto}
+.bar,.brand,nav,.actions,.actions>*,.hero,footer{display:flex;align-items:center}
+.bar{height:82px;gap:34px}
+.brand{font:bold 25px Georgia,serif;letter-spacing:-1px;gap:10px;margin-right:auto}
+nav{gap:24px;font-size:15px}
+.active,nav a:hover{color:var(--blue)}
+.active{font-weight:bold;position:relative}
+.active:after{content:"";position:absolute;bottom:-9px;left:20%;width:60%;height:3px;background:currentColor;border-radius:2px}
+#theme{display:flex;padding:6px 0 6px 25px;border-left:1px solid var(--line)}
+.dark #theme svg{fill:#ffdc68;stroke:#ffdc68}
+.hero{justify-content:space-between;padding:23px 0 32px 2%}
+.hero img{width:47%}
+h1{margin:0;font-size:clamp(40px,4.4vw,62px);letter-spacing:-.045em;line-height:1.3}
+h1 span{position:relative;color:var(--blue)}
+h1 svg{position:absolute;width:103%;bottom:-8%;left:-1%}
+p{line-height:1.95;color:var(--muted)}
+.hero p{font-size:clamp(16px,1.35vw,19px);margin:25px 0 30px}
+.actions{gap:14px}
+.actions>*{font-size:15px;height:46px;gap:9px;padding:0 23px;border-radius:26px;border:1px solid #adb3c4;font-weight:600}
+.actions a{color:white;background:#8051c9;border-color:transparent}
+.actions b,i{font:22px Arial}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:18px}
+.cards a{position:relative;color:#515366;background:#ede3ff;padding:22px 18px 27px;border-radius:22px;font-size:15px}
+.cards a:nth-child(2){background:#ffe4f1}
+.cards a:nth-child(3){background:#e1eeff}
+.cards a:nth-child(4){background:#e7e5ff}
+.cards i{position:absolute;right:23px;top:23px;color:#242638}
+h2{color:var(--ink);margin:12px 0 9px;font-size:23px}
+.cards h2{color:#232538}
+footer{justify-content:center;color:var(--muted);font:15px Georgia;margin:54px auto 24px;gap:9px}
+footer span{color:#a375de;font-size:20px}
+@media(prefers-reduced-motion:no-preference){.cards a,.actions>*{transition:transform .2s}.cards a:hover,.actions>*:hover{transform:translateY(-4px)}}
+@media(max-width:1060px){.cards{grid-template-columns:1fr 1fr}.bar,nav{gap:20px}.hero img{width:43%}.hero{padding-left:0}}
+@media(max-width:800px){.bar{height:auto;flex-wrap:wrap;padding:14px 0 20px;gap:16px}.brand{font-size:22px}.brand svg{width:34px}nav{order:3;width:100%;justify-content:space-between;gap:0;font-size:14px}.hero{flex-direction:column;padding:36px 0 20px;text-align:center}.hero p{font-size:clamp(13px,3.6vw,16px);margin:17px 0 21px}.actions{justify-content:center}.actions>*{height:42px;padding:0 17px;font-size:14px}.hero img{width:min(95%,380px);margin-top:15px}.cards{gap:12px}.cards a{padding:15px 14px 18px;font-size:13px;line-height:1.6;border-radius:17px}.cards svg{width:54px}.cards i{top:12px;right:12px;font-size:18px}.cards h2{font-size:19px;margin:4px 0}footer{margin-top:32px}}
+nav a{display:flex;align-items:center;gap:5px;white-space:nowrap}
+nav svg{width:24px;stroke-width:4}
+.brand{font:700 21px "Microsoft YaHei",sans-serif;letter-spacing:0}
+.cards a{color:#5f5277;font-size:clamp(13px,1.1vw,15px)}
+.cards a:nth-child(5){background:#fae5ff}
+.cards h2,.cards i{color:#392c55}
+.inside{text-align:center;padding:75px 0;min-height:65vh}
+.inside h1{font-size:clamp(28px,4vw,42px);margin-top:20px}
+.inside a{color:var(--blue)}
+.empty{margin:45px auto}
+@media(max-width:1160px){nav,.bar{gap:14px}.brand{font-size:18px}.cards a{padding-inline:13px}}
+@media(max-width:1060px){.bar{flex-wrap:wrap;height:auto;padding:12px 0 20px}nav{order:3;width:100%;justify-content:space-between}.cards{grid-template-columns:repeat(3,1fr)}.hero img{width:46%}.hero h1{font-size:4.4vw}.hero p{font-size:1.65vw}}
+@media(max-width:800px){.hero img{width:min(100%,400px)}.hero h1{font-size:clamp(27px,8.7vw,46px)}.hero p{font-size:clamp(13px,3.6vw,16px)}.cards{grid-template-columns:repeat(2,1fr)}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 0}nav a{justify-content:center;gap:3px;font-size:13px}nav svg{width:20px}.active:after{bottom:-4px;width:32%;left:34%}.cards a:last-child{grid-column:1/-1}.cards a{font-size:13px}}
