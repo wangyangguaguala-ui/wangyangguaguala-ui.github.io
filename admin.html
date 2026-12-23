@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>创作空间 · 阳呱呱的小站</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="studio.css">
+</head><body>
+<header><div class="bar">
+<a href="index.html" class="brand"><span class="sun">☀</span>阳呱呱的小站</a>
+<a href="index.html">返回首页</a>
+<button id="logout" hidden>退出登录</button>
+<button id="theme" aria-label="切换深浅色">◐</button>
+</div></header>
+<main class="studio">
+<section id="gate">
+<div class="welcome"><img src="stage.svg" alt=""><h1>阳呱呱的创作空间</h1><p>把录好的歌、刚画完的画，还有今天的想法，放进小站。</p></div>
+<div class="panel">
+<h2>站主登录</h2><p>仅限 GitHub 账号 <strong>wangyangguaguala-ui</strong></p>
+<label>GitHub 细粒度访问令牌<input id="key" type="password" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label>
+<button id="login" class="primary">登录创作空间</button>
+<p id="error" role="alert"></p>
+<details><summary>第一次登录？查看令牌设置</summary>
+<ol><li><a class="link" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=YangStudio&amp;target_name=wangyangguaguala-ui&amp;expires_in=30&amp;contents=write">在 GitHub 创建令牌 ↗</a>，设置有效期。不同设备请用不同名称。</li>
+<li>选 Only select repositories，只勾选 <b>wangyangguaguala-ui.github.io</b>。</li>
+<li>确认 Contents 为 Read and write，保留必需的 Metadata 读取权限，无需其他权限。</li>
+<li>点击 Generate token，存入个人密码管理器，回到本页粘贴。不要分享令牌。</li></ol></details>
+<small>请确认地址为 wangyangguaguala-ui.github.io/admin.html。令牌仅用于请求 GitHub，刷新或退出后需重新登录。</small>
+</div></section>
+<section id="desk" hidden>
+<div class="row"><h1>创作空间</h1><a class="link" id="visit" target="_blank" rel="noopener">查看栏目 ↗</a></div>
+<div class="tabs" id="channels"></div>
+<div class="row"><h2>分类文件夹</h2><button id="addFolder" class="soft">＋ 新建文件夹</button></div>
+<div id="folders" class="tabs"></div>
+<div class="row" id="folderActions" hidden><button id="rename">重命名</button><button id="drop" class="danger">删除空文件夹</button></div>
+<div class="row"><h2 id="count">作品</h2><button class="primary" id="create">＋ 上传作品</button></div>
+<p id="status" role="status"></p>
+<div id="posts"></div>
+</section>
+<dialog id="editor" aria-labelledby="title">
+<form id="edit"><div class="row"><h2 id="title"></h2><button type="button" id="cancel" aria-label="关闭">×</button></div>
+<label><span id="caption">作品标题</span><input id="name" maxlength="100" required></label>
+<div id="fields">
+<div class="pair"><label>分类文件夹<select id="folder"></select></label><label>日期<input type="date" id="date" required></label></div>
+<label>正文或作品介绍<textarea id="body" rows="6" maxlength="30000" placeholder="写下创作时的故事…"></textarea></label>
+<label>外部链接（选填）<input type="url" id="url" placeholder="https://" maxlength="2048"></label>
+<label>添加图片、音频或视频<input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.ogg,.mp4,.webm"></label>
+<small>可多次选择，单个文件最多 20 MB，每次新增合计最多 40 MB。大视频可用外部链接。只上传愿意公开的文件，照片请先移除定位。</small>
+<div id="attachments"></div>
+</div>
+<p class="notice">保存后公开发布，旧版本及已删文件可能保留在公开的 Git 历史中。</p>
+<p id="progress" role="status"></p>
+<button class="primary" id="save">保存并发布</button>
+</form></dialog>
+</main>
+<script src="blog.js"></script><script src="admin.js"></script></body></html>
