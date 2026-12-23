@@ -86,13 +86,15 @@ function render(){
  }))
  if(!visible.length)$('posts').append(el('p','这里还没有作品。可以上传文件，也可以直接写一篇随笔。','blank'))
 }
-const supported=/^media\/[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|mp3|wav|m4a|ogg|mp4|webm)$/
+const supported=/^media\/[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|mp3|wav|m4a|ogg|mp4|webm|zip)$/
 function attachmentList(){
  $('attachments').replaceChildren(...draft.map((m,i)=>{
   const row=el('div','','entry')
-  const desc=el('div',m.file?m.file.name:'已上传 · '+m.path.split('.').pop().toUpperCase())
+  const desc=el('div',m.file?.name||m.name||'已上传 · '+m.path.split('.').pop().toUpperCase())
   if(!m.file&&supported.test(m.path)){
-   const a=el('a',' 查看 ↗','link');a.href=m.path;a.target='_blank';a.rel='noopener';desc.append(a)
+   const a=el('a',' 查看 ↗','link');a.href=m.path;a.target='_blank';a.rel='noopener'
+   if(m.path.endsWith('.zip')){a.download=m.name||'作品.zip';a.textContent=' 下载 ZIP ↓'}
+   desc.append(a)
   }
   row.append(desc,button('移除',()=>{draft.splice(i,1);attachmentList()},'danger'));return row
  }))
@@ -100,7 +102,12 @@ function attachmentList(){
 $('files').onchange=()=>{
  const files=[...$('files').files];$('files').value=''
  const added=files.map(file=>({file,path:'media/'+crypto.randomUUID()+'.'+file.name.split('.').pop().toLowerCase()}))
- if(added.some(m=>!supported.test(m.path)||!m.file.size||m.file.size>20*1024**2))return alert('文件为空、格式不支持或超过 20 MB。请选 JPG、PNG、GIF、WebP、MP3、WAV、M4A、OGG、MP4 或 WebM。')
+ for(const m of added){
+  if(!supported.test(m.path))return alert(m.file.name+' 格式不支持。请选择 JPG、PNG、GIF、WebP、MP3、WAV、M4A、OGG、MP4、WebM 或 ZIP。')
+  if(!m.file.size)return alert(m.file.name+' 是空文件。')
+  if(m.file.size>20*1024**2)return alert(m.file.name+' 超过单个文件 20 MB 的限制。')
+  if(m.path.endsWith('.zip'))m.name=m.file.name
+ }
  if([...draft,...added].reduce((n,m)=>n+(m.file?.size||0),0)>40*1024**2)return alert('本次新增文件超过 40 MB，请分几次添加。')
  draft.push(...added);attachmentList()
 }
@@ -186,7 +193,7 @@ $('edit').onsubmit=e=>{
  const removed=(editing?.media||[]).filter(m=>!draft.includes(m))
  if(removed.length&&!confirm('发布后会从小站移除 '+removed.length+' 个旧附件，确认继续？'))return
  next.posts=next.posts.filter(p=>p.id!==id)
- next.posts.unshift({id,section:current,title:name,folder,date:$('date').value,body,url,media:draft.map(({path})=>({path}))})
+ next.posts.unshift({id,section:current,title:name,folder,date:$('date').value,body,url,media:draft.map(({path,name})=>({path,name}))})
  publish(next,draft.filter(m=>m.file),removed,folder)
 }
 window.addEventListener('beforeunload',e=>{if(busy||$('editor').open){e.preventDefault();e.returnValue=''}})

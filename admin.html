@@ -46,7 +46,8 @@
 <div class="pair"><label>分类文件夹<select id="folder"></select></label><label>日期<input type="date" id="date" required></label></div>
 <label>正文或作品介绍<textarea id="body" rows="6" maxlength="30000" placeholder="写下创作时的故事…"></textarea></label>
 <label>外部链接（选填）<input type="url" id="url" placeholder="https://" maxlength="2048"></label>
-<label>添加图片、音频或视频<input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.ogg,.mp4,.webm"></label>
+<label>添加图片、音频、视频或 ZIP 压缩包<input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.zip,application/zip,application/x-zip-compressed"></label>
+<small>ZIP 发布后任何人都能下载，原文件名也会公开。请先确认包内没有密钥、私人资料或无权分享的文件。</small>
 <small>可多次选择，单个文件最多 20 MB，每次新增合计最多 40 MB。大视频可用外部链接。只上传愿意公开的文件，照片请先移除定位。</small>
 <div id="attachments"></div>
 </div>
@@ -55,4 +56,4 @@
 <button class="primary" id="save">保存并发布</button>
 </form></dialog>
 </main>
-<script src="blog.js"></script><script src="admin.js"></script></body></html>
+<script src="blog.js"></script><script src="admin.js?v=zip1"></script></body></html>

@@ -20,9 +20,15 @@
     const card=el('article','','work')
     const label=folders.find(f=>f.id===p.folder)?.name
     card.append(el('small',p.date+(label?' · '+label:'')),el('h2',p.title))
-    for(const {path} of p.media){
-     if(!/^media\/[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|mp3|wav|m4a|ogg|mp4|webm)$/.test(path))continue
-     if(/\.(jpg|jpeg|png|gif|webp)$/.test(path)){
+    for(const {path,name} of p.media){
+     if(!/^media\/[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|mp3|wav|m4a|ogg|mp4|webm|zip)$/.test(path))continue
+     if(path.endsWith('.zip')){
+      const a=el('a','','soft')
+      a.href=path;a.download=name||'作品.zip'
+      a.textContent='↓ 下载 ZIP · '+a.download
+      a.style.cssText='display:block;white-space:normal;overflow-wrap:anywhere;margin:14px 0;border-radius:14px'
+      card.append(a)
+     }else if(/\.(jpg|jpeg|png|gif|webp)$/.test(path)){
       const a=el('a',''),img=new Image()
       img.loading='lazy';img.src=path;img.alt=p.title;a.href=path;a.target='_blank';a.rel='noopener';a.append(img);card.append(a)
      }else{
