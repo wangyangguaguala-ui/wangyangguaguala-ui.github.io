@@ -25,13 +25,13 @@ const clouds=new T.Mesh(new T.SphereGeometry(3200,40,30),new T.ShaderMaterial({
 const [geo,groups,texts,walls]=campus;
 const WORLD={minX:-440,maxX:1365,minZ:-322,maxZ:560};
 const CAMPUSES=[
- {id:'hdu',name:'杭州电子科技大学',short:'杭电',center:[-104,324],entry:22,spots:[22,23,24],note:'主楼广场、林荫道与东西两座田径场',gate:{x:-95,z:500,angle:0,half:10,accent:'#c56a43'}},
- {id:'zc',name:'浙江传媒学院',short:'浙传',center:[-106,-171],entry:25,spots:[25,26,27],note:'南门主轴、圆形广场与运动场',gate:{x:-270,z:-78,angle:0,half:9,accent:'#3f8dba'}},
- {id:'hzvtc',name:'杭州职业技术大学',short:'杭职大',center:[500,-172],entry:28,spots:[28,29,30],note:'中心广场、湖畔与田径场',gate:{x:498,z:-84,angle:0,half:8,accent:'#c78a3e'}},
- {id:'cjlu',name:'中国计量大学',short:'中计量',center:[1080,-168],entry:31,spots:[31,32,33],note:'南门主轴、圆广场与双田径场',gate:{x:951,z:-82,angle:0,half:10,accent:'#5e8db6'}},
- {id:'police',name:'浙江警官职业学院',short:'浙警院',center:[1083,320],entry:34,spots:[34,35,36],note:'西门轴线、圆形广场与运动场',gate:{x:860,z:310,angle:-PI/2,half:9.5,accent:'#6c7f9c'}}
+ {id:'hdu',name:'杭州电子科技大学',short:'杭电',center:[-104,324],entry:22,spots:[22,23,24],note:'主楼广场、林荫道与东西两座田径场',gate:{x:-95,z:500,angle:0,half:10,accent:'#c56a43',stone:'c2a58a',trim:'ead9bb',roof:'5e6e71',bounds:[-416,177,155,499]}},
+ {id:'zc',name:'浙江传媒学院',short:'浙传',center:[-106,-171],entry:25,spots:[25,26,27],note:'南门主轴、圆形广场与运动场',gate:{x:-270,z:-78,angle:0,half:9,accent:'#3f8dba',stone:'d3c2a8',trim:'f0e3c9',roof:'6a7a7b',bounds:[-418,184,-312,-78]}},
+ {id:'hzvtc',name:'杭州职业技术大学',short:'杭职大',center:[500,-172],entry:28,spots:[28,29,30],note:'中心广场、湖畔与田径场',gate:{x:498,z:-84,angle:0,half:8,accent:'#c78a3e',stone:'c5a07b',trim:'e9d0ac',roof:'6b7775',bounds:[199,823,-312,-84]}},
+ {id:'cjlu',name:'中国计量大学',short:'中计量',center:[1080,-168],entry:31,spots:[31,32,33],note:'南门主轴、圆广场与双田径场',gate:{x:951,z:-82,angle:0,half:10,accent:'#5e8db6',stone:'d6bd9a',trim:'eee0c3',roof:'687c87',bounds:[852,1349,-307,-82]}},
+ {id:'police',name:'浙江警官职业学院',short:'浙警院',center:[1083,320],entry:34,spots:[34,35,36],note:'西门轴线、圆形广场与运动场',gate:{x:860,z:310,angle:-PI/2,half:9.5,accent:'#6c7f9c',stone:'c5b6a1',trim:'e5d7bd',roof:'657480',bounds:[855,1340,154,498]}}
 ];
-const districtGeo={walls:[],water:[],roads:[],walks:[],greens:[],avenues:[],tracks:[[110,207,68,100],[-331,347,70,136],[-333,78,52,90],[-85,-244,66,110],[244,-244,62,105],[1226,-245,71,108],[1226,-127,71,108],[1141,225,68,121]],axes:[[-95,452,35],[-95,380,24],[88,83,17],[-263,-194,35],[496,-137,23],[942,-209,27],[1033,376,34]],bridges:[[-97,509,38,31,.045],[1033,509,38,31,.045]],approaches:[[-270,-72.2,3.4,15.8,-.058],[498,-74.5,3.4,20,-.058],[951,-73.3,3.4,17.4,-.058],[855.15,310,11.7,3.4,-.058]]};
+const districtGeo={walls:[],water:[],roads:[],walks:[],greens:[],avenues:[],tracks:[[110,207,68,100],[-331,347,70,136],[-333,78,52,90],[-85,-244,66,110],[244,-244,62,105],[1226,-245,71,108],[1226,-127,71,108],[1141,225,68,121]],axes:[[-95,452,35],[-95,380,24],[88,83,17],[-263,-194,35],[496,-137,23],[942,-209,27],[1033,376,34]],bridges:[[-97,509,38,31,.045],[1033,509,38,31,.045]],approaches:[[-270,-72.2,3.4,11.8,-.058],[498,-74.5,3.4,16,-.058],[951,-73.3,3.4,14,-.058],[855.15,310,11.7,3.4,-.058]]};
 for(const [name,parts] of Object.entries(groups)){
  const g=name.slice(0,2);
  if(g==='33'){
@@ -64,6 +64,59 @@ const dining=lit.clone();dining.emissive.set(0x594c39);
 const boulevard='16 绿化 · 林荫大道';
 groups[boulevard]=groups[boulevard].filter(([, ,x,ny])=>Math.abs(x-856)>7||Math.abs(ny+310)>14);
 const details=[];
+const districtSolids=[];
+function districtBox(color,x,z,up,width,depth,height,angle=0,collide=false){
+ const part=['b',color,x,-z,up,width,depth,height,angle];details.push(part);
+ if(collide)districtSolids.push(part)
+}
+function boundaryGate(id,z,angle=0){
+ const x=id==='hdu'?(z<300?177:-272):id==='zc'?-263:id==='hzvtc'?635:id==='cjlu'?1100:855;
+ return {x,z,angle,half:id==='hdu'?6:7,accent:'#77868b',secondary:true}
+}
+for(const campusInfo of CAMPUSES){
+ const [left,right,south,north]=campusInfo.gate.bounds.map((value,index)=>index===0&&campusInfo.id==='police'?campusInfo.gate.x:value);
+ campusInfo.gates=[campusInfo.gate,boundaryGate(campusInfo.id,campusInfo.id==='police'?324:360,PI/2),boundaryGate(campusInfo.id,north)].filter(gate=>gate===campusInfo.gate||Math.hypot(gate.x-campusInfo.gate.x,gate.z-campusInfo.gate.z)>8);
+ if(campusInfo.id==='hdu')campusInfo.gates[1].x=right;
+ if(campusInfo.id==='police')campusInfo.gates[1].x=left;
+ if(campusInfo.id==='zc')campusInfo.gates[campusInfo.gates.length-1].x=-270;
+ campusInfo.buildingCount=0;
+ const boundaries=[
+  [south,left,right,'x'],[north,left,right,'x'],
+  [left,south,north,'z'],[right,south,north,'z']
+ ];
+ for(const [fixed,start,end,axis] of boundaries){
+ const gates=campusInfo.gates.filter(gate=>Math.abs((axis==='x'?gate.z:gate.x)-fixed)<2).sort((a,b)=>(axis==='x'?a.x-b.x:a.z-b.z));
+  let cursor=start;
+  for(const gate of [...gates,null]){
+   const edge=gate?(axis==='x'?gate.x:gate.z)-gate.half-2.3:end;
+   if(edge>cursor){
+    const length=edge-cursor,center=(edge+cursor)/2;
+    const x=axis==='x'?center:fixed,z=axis==='z'?center:fixed;
+    districtBox(campusInfo.gate.stone,x,z,1.05,axis==='x'?length:1.25,axis==='z'?length:1.25,2.2,0,true);
+    districtBox(campusInfo.gate.trim,x,z,2.22,axis==='x'?length:1.4,axis==='z'?length:1.4,.2);
+   }
+   if(gate)cursor=(axis==='x'?gate.x:gate.z)+gate.half+2.3;
+  }
+  for(let offset=start;offset<=end;offset+=12){
+   const x=axis==='x'?offset:fixed,z=axis==='z'?offset:fixed;
+   if(gates.some(gate=>Math.abs((axis==='x'?x:z)-(axis==='x'?gate.x:gate.z))<gate.half+4.8))continue;
+   districtBox(campusInfo.gate.trim,x,z,1.4,1.2,1.2,2.9,0,true);
+   districtBox(campusInfo.gate.roof,x,z,2.9,1.5,1.5,.18);
+  }
+ }
+ for(const gate of campusInfo.gates.filter(g=>g.secondary&&!(['hdu','police'].includes(campusInfo.id)&&g.z!==north))){
+  const {x,z,angle,half}=gate,base=groundAt(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
+  function place(color,across,up,along,width,depth,height){
+   districtBox(color,x+across*cos+along*sin,z+across*sin-along*cos,base+up,width,depth,height,angle,true)
+  }
+  for(const side of [-1,1]){
+   place(campusInfo.gate.stone,side*(half+1),2,0,1.7,1.9,4);
+   place(campusInfo.gate.trim,side*(half+1),4.1,0,2.1,2.3,.24)
+  }
+  place(campusInfo.gate.trim,0,4.35,0,half*2+4,1.8,.4,false);
+  place(campusInfo.gate.roof,0,4.7,0,half*2+4.6,2.3,.32,false)
+ }
+}
 for(const {gate} of CAMPUSES){
  const {x,z,angle,half,accent}=gate;
  const base=groundAt(x,z),cos=Math.cos(angle),sin=Math.sin(angle);
@@ -106,6 +159,38 @@ for(const [name,parts] of Object.entries(groups)){
    for(let index=1;index<count;index++){
     const offset=width*(index/count-.5);
     details.push(['b',index%3?'e7d8bf':'bd9875',x+offset*Math.cos(angle),ny+offset*Math.sin(angle),up,index%3?.13:.38,depth+.14,height+.04,angle])
+   }
+  }
+  if(type==='b'&&typeof angle==='number'&&height>=8&&!['975437','fff3d9','6d929e','eadbc6','b0aaa0','52898c'].includes(color)){
+   const cos=Math.cos(angle),sin=Math.sin(angle),floors=Math.max(1,Math.round(height/4));
+   const floorHeight=height/floors,stoneColor=['6d929e','eadbc6','b0aaa0','52898c'].includes(color)?'d3c1a6':color;
+   function place(color,across,up,along,width,depth,height){
+    details.push(['b',color,x+across*cos+along*sin,ny+across*sin-along*cos,up,width,depth,height,angle])
+   }
+   place('ede2cc',0,up+.3,0,width+1.15,depth+1.15,.6);
+   for(let floor=1;floor<floors;floor++)place('d6c4a8',0,up+floor*floorHeight,0,width+.65,depth+.65,.18);
+   for(const side of [-1,1]){
+    const along=side*(depth/2+.09),count=Math.max(2,Math.round(width/4.2));
+    for(let index=0;index<count;index++){
+     const across=(index-(count-1)/2)*width/count;
+     for(let floor=0;floor<floors;floor++){
+      const center=up+floor*floorHeight+floorHeight*.43;
+      place('decfb7',across,center,along,1.85,floorHeight*.56+.22,.15);
+      place('63828d',across,center,along+side*.09,1.5,floorHeight*.5,.08);
+      place('e3d5be',across,center-floorHeight*.29,along+side*.14,1.96,.12,.3);
+     }
+    }
+   }
+   if(stoneColor===color&&width>22&&up<.1){
+    place('cdbfa6',0,up+.15,depth/2+.8,Math.min(9,width*.32),1.6,.3);
+    place('4a6774',0,up+1.5,depth/2+1.65,Math.min(7,width*.26),.12,2.2);
+    for(const side of [-1,1])place('e5d6b9',side*4,up+1.65,depth/2+1.5,.45,.5,3.3);
+    place('b7aaa0',0,up+3.35,depth/2+1.45,9.6,2.3,.35);
+   }
+   if(up<.1&&width>50&&depth>20&&height>26){
+    place('939b99',0,up+height+1.65,0,width*.25,depth*.27,1.65);
+    place('bac0b7',0,up+height+2.55,0,width*.27,depth*.29,.18);
+    for(const side of [-1,1])place('c3b69f',side*width*.34,up+height+.8,side*depth*.3,width*.11,depth*.18,.75)
    }
   }
   return true
@@ -159,6 +244,45 @@ const capMat=new T.MeshPhongMaterial({color:0xe6d9c3,shininess:6,specular:0x1612
 const pathMat=new T.MeshPhongMaterial({color:0xe6dcc3,shininess:4,specular:0x090909});
 for(const camp of CAMPUSES){
  const gate=camp.gate,base=groundAt(gate.x,gate.z),half=gate.half,h=5.8,g=new T.Group();
+ const wallColor=camp.gate.stone,trimColor=camp.gate.trim,roofColor=camp.gate.roof;
+ const gateParts=new Map(),gateMatrix=new T.Matrix4(),gateQuaternion=new T.Quaternion(),gateVector=new T.Vector3();
+ function build(color,x,z,up,width,depth,height,angle=0,collide=true){
+  const part=['b',color,x,-z,base+up,width,depth,height,angle];
+  if(collide)districtSolids.push(part);
+  if(!gateParts.has(color))gateParts.set(color,[]);
+  gateQuaternion.setFromAxisAngle(new T.Vector3(0,1,0),angle);
+  gateMatrix.compose(new T.Vector3(x,base+up,z),gateQuaternion,gateVector.set(width,height,depth));
+  gateParts.get(color).push(gateMatrix.clone())
+ }
+ function local(color,across,up,along,width,depth,height,collide=true){
+  build(color,gate.x+across*Math.cos(gate.angle)+along*Math.sin(gate.angle),gate.z+across*Math.sin(gate.angle)-along*Math.cos(gate.angle),up,width,depth,height,gate.angle,collide)
+ }
+ for(const side of [-1,1]){
+  const center=side*(half+6.5),width=8.4;
+  local(wallColor,center,1.8,-1.4,width,5.6,3.6);
+  local(trimColor,center,3.72,-1.4,width+.7,6.3,.26,false);
+  local(roofColor,center,4,-1.4,width+1,6.6,.34,false);
+  local(trimColor,center,.17,1.45,width+.35,.6,.34,false);
+  local('4e6872',center,1.9,1.44,width-1.1,.1,1.65,false);
+  for(const offset of [-2.8,0,2.8])local(trimColor,center+offset,1.9,1.53,.16,.2,1.85,false);
+  local('354b52',center,1.35,-4.25,2.1,.1,2.7,false);
+  local(trimColor,center,3,-4.28,2.45,.2,.18,false);
+  local('71837d',center+side*1.6,4.65,-2,1.6,1.8,1,false);
+  local(trimColor,center,2.9,2.4,width,.75,.22,false);
+ }
+ for(const side of [-1,1]){
+  for(let row=0;row<7;row++)local(row%2?trimColor:wallColor,side*(half+1.35),.55+row*.72,0,1.94,1.95,.07,false);
+  local(roofColor,side*(half+1.35),6.18,0,2.5,2.5,.16,false)
+ }
+ if(camp.id==='zc'||camp.id==='cjlu'){
+  for(const side of [-1,1])local(trimColor,side*half*.55,4.25,-1.6,.58,1.25,8.5);
+ }
+ if(camp.id==='hzvtc'){
+  for(const side of [-1,1])local(wallColor,side*half*.6,4.45,0,1.35,2.3,8.9);
+ }
+ if(camp.id==='police'){
+  for(const side of [-1,1])local(trimColor,side*(half+1.35),6.75,0,1.5,1.5,1.05,false)
+ }
  const postGeo=new T.BoxGeometry(1.9,h,1.9),capGeo=new T.BoxGeometry(2.35,.38,2.35),plinthGeo=new T.BoxGeometry(2.45,.5,2.45);
  for(const side of [-1,1]){
   const post=new T.Mesh(postGeo,stoneMat);post.position.set(side*(half+1.35),base+h*.5-.05,0);post.castShadow=post.receiveShadow=true;g.add(post);
@@ -172,6 +296,12 @@ for(const camp of CAMPUSES){
  const board=new T.Mesh(new T.BoxGeometry(width,height,1.15),[capMat,capMat,capMat,capMat,signMat,signMat]);
  board.position.set(0,base+h+height*.5+.18,0);board.castShadow=board.receiveShadow=true;g.add(board);
  g.position.set(gate.x,0,gate.z);g.rotation.y=gate.angle;scene.add(g)
+ for(const [color,matrices] of gateParts){
+  const material=new T.MeshPhongMaterial({color:'#'+color,shininess:color===roofColor?28:6,specular:color===roofColor?0x4e5552:0x141414});
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,matrices.length);
+  matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+  mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)
+ }
 }
 for(const [x,z,w,d,top] of districtGeo.approaches){
  const mesh=new T.Mesh(new T.BoxGeometry(w,top+.39,d),pathMat);mesh.position.set(x,(top-.39)*.5,z);mesh.receiveShadow=true;scene.add(mesh)
@@ -513,6 +643,7 @@ function hitsWall(x,z,pad=0){
  }
  for(const [X,Z,w,d] of walls)if(Math.abs(x-X)<w*.5+pad&&Math.abs(z-Z)<d*.5+pad)return true;
  for(const b of districtGeo.walls)if(hitBox(x,z,b,pad))return true;
+ for(const [type,color,X,ny,up,width,depth,height,angle] of districtSolids)if(hitBox(x,z,{x:X,z:-ny,w:width,d:depth,type,a:angle},pad))return true;
  return false
 }
 function inDistrictWater(x,z){
@@ -535,7 +666,7 @@ function free(x,z){
  if(Math.abs(x-424)<5.76&&z>378&&z<418||Math.abs(x-424)<9.4&&z>440&&z<452||Math.abs(x-424)<10&&z>473&&z<481)return false;
  const radius=Math.hypot(x-424,z-326),diagonal=Math.min(Math.abs(x-424),Math.abs(z-326));
  if(diagonal>radius*.197&&((radius>25&&radius<33)||(radius>42&&radius<48)))return false;
- if(inDistrictWater(x,z))return false;
+ if(inDistrictWater(x,z)&&!districtGeo.approaches.some(([bx,bz,bw,bd])=>Math.abs(x-bx)<=bw*.5&&Math.abs(z-bz)<=bd*.5))return false;
  return !hitsWall(x,z,.61)
 }
 

@@ -6,6 +6,7 @@ const app=read('app.js');
 const result=vm.runInNewContext(read('campus.js')+
  '\nconst walls=campus[3],groups=campus[1],PI=Math.PI,friends={offset:0,room:{players:new Map()}};'+
  app.slice(app.indexOf('const WORLD='),app.indexOf('function geometry'))+
+ app.slice(app.indexOf('const details='),app.indexOf('const layers='))+
  app.slice(app.indexOf('const presets'),app.indexOf('function hint'))+
  app.slice(app.indexOf('function groundAt'),app.indexOf('function pan'))+`
 (() => {
