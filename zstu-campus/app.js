@@ -57,7 +57,7 @@ for(let [type,kind,parts] of Object.values(layers)){
 for(let [c,v,f] of texts){let o=new T.Mesh(geometry([v,f]),new T.MeshLambertMaterial({color:'#'+c,side:T.DoubleSide}));o.castShadow=o.receiveShadow=true;world.add(o)}
 // walking students
 const people=new T.InstancedMesh(new T.BoxGeometry(),lit,7*48);people.frustumCulled=false;scene.add(people);
-const routes=[[405,371,405,494],[443,370,443,494],[395,502,395,526],[453,502,453,526],[332,361,526,361],[311,288,311,351],[502,324,632,324],[545,367,545,420],[636,187,636,470],[386,321,418,302],[432,306,459,332],[454,347,419,354],[402,338,408,319],[691,383,723,425],[458,487,539,487],[383,338,350,323]];
+const routes=[[405,371,405,494],[443,370,443,494],[396,502,396,526],[453,502,453,526],[332,361,526,361],[311,288,311,351],[502,324,613,324],[545,367,545,420],[636,187,636,293],[386,321,418,302],[432,306,459,332],[454,347,419,354],[402,338,408,319],[691,383,723,425],[458,487,539,487],[383,338,350,323]];
 function moveCrowd(time){
  let j=0;
  for(let i=0;i<48;i++){
@@ -105,10 +105,15 @@ const presets=[
  ['全景',[492,2,330, .27,.695,630],[424,532,0,.045]],
  ['南大门',[424,4.4,502,0,.076,42],[424,527,0,.046],[424,6,503]],
  ['大剧院',[351,8,454,.65,.31,95],[386,485,.83,.14],[351,21,454]],
- ['世纪广场',[424,5,319,-.5,.51,109],[430,354,.23,.085],[424,12,326]],
+ ['世纪广场',[424,5,319,-.5,.51,109],[424,354,0,.085],[424,12,326]],
  ['图书馆',[424,16,265,.38,.185,126],[422,348,-.02,.2],[424,47,261]],
  ['2 号楼',[540,7,325,1.25,.41,108],[592,324,PI/2,.13],[551,23,343]],
- ['万人体育场',[705,1,405,.61,.65,149],[720,431,1.21,.095],[707,6,409]]
+ ['万人体育场',[705,1,405,.61,.65,149],[720,431,1.21,.095],[707,6,409]],
+ ['宝铎楼',[636,10.2,324,1.51,.15,60],[683,324,PI/2,.02],[636,27,324]],
+ ['东门',[826,2,324,1.85,.15,39],[844,329,PI/2,.04],[826,6,324]],
+ ['北大门',[424,2.2,156,2.95,.17,47],[430,137,PI,.04],[424,6,156]],
+ ['小北门',[636,2,156,3.44,.135,31],[637,140,PI,.04],[636,5,156]],
+ ['西门',[202,2,361,-1.31,.14,35],[185,360,-PI/2,.04],[202,5,361]]
 ];
 let pos={},labels=[],buttons=[];
 function frame(i){
@@ -117,7 +122,17 @@ function frame(i){
  else d*=Math.max(1,Math.min(1.94,1.17/ar));
  return {x,y,z,a,b,d}
 }
-function foot(i){let [x,z,a,b]=presets[i][2];return {x:x+(friends?.offset||0),y:1.77,z,a,b:i===1?.046:.102,d:0}}
+function foot(i){
+ const [x,z,a]=presets[i][2], shift=friends?.offset||0;
+ // Spread companions across the view, keeping the gate lane walkable.
+ const peers=Array.from(friends?.room.players.values()||[]);
+ for(const r of [shift,0,1.16,-1.16,2.32,-2.32,3.48,-3.48,4.64,-4.64]){
+  const X=x+r*Math.cos(a),Z=z-r*Math.sin(a);
+  if(free(X,Z)&&peers.every(p=>Math.hypot(p.x-X,p.z-Z)>1))
+   return {x:X,y:1.77,z:Z,a,b:i===1?.046:i===7?-.108:i>=8?.039:.102,d:0}
+ }
+ return {x,y:1.77,z,a,b:.046,d:0}
+}
 function hint(){
  $('hint').innerText=walk?(touch?'左侧摇杆行走 · 拖动环顾':'WASD 行走  ·  拖动环顾  ·  E 挥手'):(touch?'拖动旋转 · 双指缩放 · 左滑选择地标':'拖动旋转  ·  滚轮缩放  ·  右键平移');
  $('hint').style.opacity=1;clearTimeout(timer);timer=setTimeout(()=>$('hint').style.opacity=0,6500)
@@ -145,6 +160,7 @@ presets.forEach(([name,_,__,anchor],i)=>{
  let b=document.createElement('button');b.textContent=name;b.onclick=()=>go(i);buttons.push(b);$('places').append(b);
  if(anchor){let l=b.cloneNode(true);l.onclick=()=>go(i);$('labels').append(l);labels.push([l,new V(...anchor),i])}
 });
+$('places').onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('places').scrollLeft+=e.deltaY;e.preventDefault()}};
 $('mode').onclick=()=>{
  walk=!walk;
  if(walk&&active<=0){active=-1;fly({...foot(1),x:friends.player.x,z:friends.player.z});updateUI();hint()}else if(walk)go(active);
@@ -168,23 +184,31 @@ function drawMap(){
  ctx.fillStyle='#76bdd3';ctx.fillRect(183,499,660,32);
  for(let [n,c,x,y,z,w,d,h] of groups['02 林荫道路'])if(n==='b'&&w*d>110){ctx.fillStyle='#'+c;ctx.fillRect(x-w/2,-y-d/2,w,d)}
  ctx.fillStyle='#ebdcc3';ctx.beginPath();ctx.arc(424,326,54,0,PI*2);ctx.fill();
- ctx.fillStyle='#b77250';for(let [x,z,w,d] of walls)ctx.fillRect(x-w/2,z-d/2,w,d);
+ ctx.fillStyle='#b77250';for(let [x,z,w,d] of walls)if(w>2&&d>2)ctx.fillRect(x-w/2,z-d/2,w,d);
  for(let [x,z,rx,rz,c] of [[370,389,21,22,'#56b1c2'],[350,454,32,22,'#b97046'],[705,405,35,63,'#c86143'],[705,405,26,54,'#71a441'],[769,231,29,54,'#c86143'],[769,231,21,46,'#71a441']]){
     ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,z,rx,rz,0,0,PI*2);ctx.fill()
  }
  ctx.fillStyle='#498a8d';ctx.fillRect(646,237,80,76);ctx.fillRect(771,392,39,36);
  ctx.fillStyle='#c78d51';ctx.fillRect(771,437,39,36);
- ctx.font='bold 23px system-ui';ctx.textAlign='center';ctx.fillStyle='#183a31';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#fffbed';
- for(let [name,_,__,anchor] of presets)if(anchor)ctx.strokeText(name,anchor[0],anchor[2]+3);
- for(let [name,_,__,anchor] of presets)if(anchor)ctx.fillText(name,anchor[0],anchor[2]+3);
+ ctx.strokeStyle='#52654d';ctx.lineWidth=3;ctx.strokeRect(202,156,624,342);
+ for(let [x,z] of [[424,156],[636,156],[202,361],[826,324],[424,498]]){
+  ctx.fillStyle='#ffdb86';ctx.fillRect(x-9,z-7,18,14)
+ }
+ ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillStyle='#183a31';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#fffbed';
+ for(let [name,_,__,anchor] of presets)if(anchor)ctx.strokeText(name,clamp(anchor[0],206,813),anchor[2]+4);
+ for(let [name,_,__,anchor] of presets)if(anchor)ctx.fillText(name,clamp(anchor[0],206,813),anchor[2]+4);
  for(const p of friends.room.players.values()){ctx.beginPath();ctx.arc(p.x,p.z,9,0,2*PI);ctx.fillStyle='#524cb5';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke()}
  ctx.translate(pos.x,pos.z);ctx.rotate(-pos.a);ctx.fillStyle='#de4722';ctx.strokeStyle='white';ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(12,12);ctx.lineTo(0,7);ctx.lineTo(-12,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
 }
 $('mapbtn').onclick=()=>{$('map').style.display=$('mapbtn').classList.toggle('on')?'block':'none';drawMap()};
 function free(x,z){
- if(x<208||x>823||z<159||z>533||(z>499&&Math.abs(x-424)>33.5)||((x-371)/20)**2+((z-388)/21)**2<1&&Math.abs(z-388)>2.4)return false;
- if(Math.hypot(x-424,z-326)<4.6||Math.hypot(x-424,z-279)<14&&z<=283)return false;
+ if(x<182||x>848||z<134||z>533||(z>499&&Math.abs(x-424)>33.5)||((x-371)/20)**2+((z-388)/21)**2<1&&Math.abs(z-388)>2.4)return false;
+ if(Math.hypot(x-424,z-279)<14&&z<=283)return false;
+ if(Math.hypot(x-636,z-324)<15.24)return false;
+ if(Math.abs(x-424)<5.76&&z>378&&z<418||Math.abs(x-424)<9.4&&z>440&&z<452||Math.abs(x-424)<10&&z>473&&z<481)return false;
+ const radius=Math.hypot(x-424,z-326), diagonal=Math.min(Math.abs(x-424),Math.abs(z-326));
+ if(diagonal>radius*.197&&((radius>25&&radius<33)||(radius>42&&radius<48)))return false;
  return !walls.some(([X,Z,w,d])=>Math.abs(x-X)<w*.5+.61&&Math.abs(z-Z)<d*.5+.61)
 }
 map.onclick=e=>{
@@ -196,8 +220,8 @@ map.onclick=e=>{
 
 function pan(dx,dz){
  const x=pos.x+Math.cos(pos.a)*dx+Math.sin(pos.a)*dz,z=pos.z-Math.sin(pos.a)*dx+Math.cos(pos.a)*dz;
- if(!walk||free(x,pos.z))pos.x=clamp(x,200,825);
- if(!walk||free(pos.x,z))pos.z=clamp(z,145,535)
+ if(!walk||free(x,pos.z))pos.x=clamp(x,182,848);
+ if(!walk||free(pos.x,z))pos.z=clamp(z,134,535)
 }
 let pointers=new Map;
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -256,7 +280,9 @@ function tick(t){
  for(let [label,anchor,i] of labels){
  let ok=!walk&&d>270&&!travel;
  if(ok){let p=anchor.clone().project(cam),u=(p.x+1)*innerWidth*.5,v=(1-p.y)*innerHeight*.5-12;
- if(i===4&&innerWidth<650)u+=16;ok=p.z<1&&u>33&&u<innerWidth-33&&v>107&&v<innerHeight-109&&!boxes.some(([X,Z])=>Math.abs(u-X)<(innerWidth<650?61:88)&&Math.abs(v-Z)<39);
+ if(i===4&&innerWidth<650)u+=16;
+ if(i===9&&innerWidth>=850)u-=47;
+ ok=p.z<1&&u>33&&u<innerWidth-33&&v>107&&v<innerHeight-109&&!boxes.some(([X,Z])=>Math.abs(u-X)<(innerWidth<650?61:88)&&Math.abs(v-Z)<39);
  if(ok){boxes.push([u,v]);label.style.transform='translate('+Math.round(u)+'px,'+Math.round(v)+'px) translate(-50%,-100%)'}}
  label.style.display=ok?'flex':'none'
  }
