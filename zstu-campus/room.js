@@ -19,7 +19,7 @@ function campusRoom(onPlayers,onStatus){
   const a=p?.profile;
   return a&&typeof a.name==='string'&&a.name.trim()&&a.name.length<=24&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(a.name)&&
    [a.cut,a.color,a.tone].every(Number.isInteger)&&a.cut>=0&&a.cut<=3&&a.color>=0&&a.color<=5&&a.tone>=0&&a.tone<=3&&typeof a.glasses==='boolean'&&
-   ['x','z','yaw','speed'].every(k=>Number.isFinite(p[k]))&&p.x>=182&&p.x<=1365&&p.z>=29&&p.z<=540&&p.speed>=0&&p.speed<25&&typeof p.wave==='boolean'
+   ['x','z','yaw','speed'].every(k=>Number.isFinite(p[k]))&&p.x>=-440&&p.x<=1365&&p.z>=-322&&p.z<=560&&p.speed>=0&&p.speed<25&&typeof p.wave==='boolean'
  }
  async function seal(key,msg){
   const iv=crypto.getRandomValues(new Uint8Array(12));
@@ -48,7 +48,7 @@ function campusRoom(onPlayers,onStatus){
    const raw=Uint8Array.from(token.match(/../g),s=>parseInt(s,16));
    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
    const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
-   const topic='gg-xs/3/'+Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('');
+   const topic='gg-xs/4/'+Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('');
    const bye=await seal(key,{id,bye:true});
    if(gen!==revision)return;
    const client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{
