@@ -1,5 +1,5 @@
 /* sw.js — 部署到 https（如 GitHub Pages）后的离线缓存：二次访问 / 弱网下秒开。file:// 下不会注册。 */
-const CACHE = 'uxr-rhythm-lab-v1';
+const CACHE = 'uxr-rhythm-lab-v2';
 const ASSETS = [
   './', 'index.html', 'css/base.css', 'css/stage.css', 'css/panels.css',
   'js/config.js', 'js/core/util.js', 'js/core/perf.js', 'js/audio/engine.js', 'js/audio/sequencer.js',

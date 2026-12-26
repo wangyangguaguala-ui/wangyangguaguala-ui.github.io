@@ -4,7 +4,9 @@
   const U = RP.util, bus = RP.bus, $ = U.el;
   const H = RP.hud = { last: 0, lastPitch: null, chord: null, cueLeft: 0, promptId: 0, attrDirty: true };
   const E = {};
-  const IDS = ['vFlow', 'ringFlow', 'flowBand', 'vTiming', 'ringTiming', 'timingSub', 'vInsight', 'ringInsight', 'insightSub', 'mLoad', 'barLoad', 'loadWhy', 'mAV', 'mEV', 'barEV', 'evWhy', 'mTol', 'mRT', 'mBias', 'mCombo', 'mMiss', 'attrBars', 'sPitch', 'sDrum', 'sChord', 'sHue', 'chipMode', 'chipStyle', 'chipBpm', 'chipTime', 'segBar', 'logList', 'toasts', 'promptCard', 'pIcon', 'pLabel', 'pHint', 'pTimer', 'cue', 'cueNum', 'cueNext', 'banner', 'marker', 'srLive'];
+  const IDS = ['vFlow', 'ringFlow', 'flowBand', 'vTiming', 'ringTiming', 'timingSub', 'vInsight', 'ringInsight', 'insightSub', 'mLoad', 'barLoad', 'loadWhy', 'mAV', 'mEV', 'barEV', 'evWhy', 'mTol', 'mRT', 'mBias', 'mCombo', 'mMiss', 'attrBars', 'sPitch', 'sDrum', 'sChord', 'sHue', 'chipMode', 'chipStyle', 'chipBpm', 'chipTime', 'segBar', 'logList', 'toasts', 'promptCard', 'pIcon', 'pLabel', 'pHint', 'pTimer', 'cue', 'cueNum', 'cueNext', 'banner', 'marker', 'srLive', 'pgFlow', 'pgFlowBar', 'pgTiming', 'pgTimingBar', 'pgInsight', 'pgInsightBar', 'pScore', 'pCombo', 'pHeart'];
+  const isLab = () => document.body.classList.contains('view-lab');
+  H.score = 0; H.hearts = 0; H.shownScore = 0;
 
   H.init = function () {
     IDS.forEach((id) => { E[id] = $(id); });
@@ -13,7 +15,15 @@
     E.attrBars.innerHTML = Object.keys(RP.metrics.CAUSES).map((k) => '<div class="row" data-k="' + k + '"><span>' + RP.metrics.CAUSES[k] + '</span><i><b style="width:0"></b></i><em>0</em></div>').join('');
     Array.prototype.forEach.call(E.attrBars.querySelectorAll('.row'), (r) => { E.attr[r.dataset.k] = { b: r.querySelector('b'), em: r.querySelector('em') }; });
     bus.on('log', H.log);
-    bus.on('clue', (c) => H.toast('🔍 研究线索 · Insight +5', c.text));
+    bus.on('clue', (c) => { if (isLab()) H.toast('🔍 研究线索 · Insight +5', c.text); else H.toast('💡 灵感 +5', '阳呱呱发现了你的一个小习惯，演出结束后告诉你～'); });
+    // 玩家视角的计分：只做正反馈，失误不扣分
+    bus.on('judge', (e) => {
+      if (e.grade === 'miss') return;
+      const base = e.grade === 'perfect' ? 100 : e.grade === 'great' ? 70 : 40;
+      H.score += Math.round(base * (1 + Math.min(RP.metrics.combo, 50) / 50));
+    });
+    bus.on('promptResolved', (p) => { if (p.outcome === 'correct') H.score += 150 + Math.round(Math.max(0, 1.6 - (p.rt || 1.6)) * 100); });
+    bus.on('mark', () => { H.hearts++; });
     bus.on('styleChange', onStyle);
     bus.on('cue', (e) => { H.cueLeft = 5; E.cueNext.textContent = '→ ' + e.next; E.cueNum.textContent = '4'; E.cue.hidden = false; H.log({ kind: 'switch', text: '过渡提示：4 拍后切换到 ' + e.next }); });
     bus.on('beat', () => {
@@ -34,6 +44,7 @@
 
   function onStart(e) {
     E.logList.innerHTML = '';
+    H.score = 0; H.shownScore = 0; H.hearts = 0;
     if (e.mode === 'session') E.segBar.innerHTML = RP.config.protocol.map((s) => '<i title="' + U.esc(s.label + ' · ' + RP.config.styles[s.style].name) + '"><b></b></i>').join('');
     else E.segBar.innerHTML = '';
     H.attrDirty = true;
@@ -46,7 +57,10 @@
     const st = RP.config.styles[e.to];
     E.chipStyle.textContent = st.name; E.chipBpm.textContent = st.bpm + ' BPM';
     E.cue.hidden = true; H.cueLeft = 0;
-    E.banner.innerHTML = U.esc(st.name) + ' · ' + st.bpm + ' BPM<small>' + (e.source === 'start' ? '开始' : e.source === 'manual' ? '自主切换' : e.cued ? '有预告切换' : '无预告切换') + '</small>';
+    const S = RP.seq, act = e.label || (S.mode === 'session' && S.protocol ? S.protocol[0].label : S.mode === 'ambient' ? '♪ 开场音乐 · ' + st.name : '');
+    E.banner.innerHTML = isLab()
+      ? U.esc(st.name) + ' · ' + st.bpm + ' BPM<small>' + (e.source === 'start' ? '开始' : e.source === 'manual' ? '自主切换' : e.cued ? '有预告切换' : '无预告切换') + '</small>'
+      : U.esc(act || st.name) + '<small>' + U.esc(st.en) + ' · ' + st.bpm + ' BPM</small>';
     E.banner.hidden = false; restart(E.banner);
     clearTimeout(H._bt); H._bt = setTimeout(() => { E.banner.hidden = true; }, 1800);
     if (e.source !== 'start') H.log({ kind: 'switch', text: '切换 → ' + st.name + '（' + (e.source === 'manual' ? '自主' : e.cued ? '有预告' : '无预告') + '，' + e.bpmFrom + '→' + e.bpmTo + ' BPM）' });
@@ -58,20 +72,20 @@
     E.promptCard.className = 'prompt' + (audioOnly ? ' audio-only' : '');
     E.promptCard.style.setProperty('--pc', audioOnly ? '#ffffff' : d.color);
     E.pIcon.textContent = audioOnly ? '🎧' : d.icon;
-    E.pLabel.textContent = audioOnly ? '听提示音，判断意图' : d.label + ' ' + d.en;
-    E.pHint.textContent = audioOnly ? 'Q 安抚 · W 聚焦 · E 释放（或相邻两键和弦）' : '按 ' + d.key + ' 或 ' + d.chordLabel + ' 和弦 · ' + d.cue;
+    E.pLabel.textContent = audioOnly ? '听！观众在喊什么？' : '观众想要「' + d.label + '」';
+    E.pHint.textContent = audioOnly ? 'Q 温柔 · W 专注 · E 燃起（或相邻两键和弦）' : '按 ' + d.key + '（或 ' + d.chordLabel + '）· ' + d.cue;
     E.promptCard.hidden = false; restart(E.promptCard);
     if (E.pTimer.animate) E.pTimer.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: p.win * 1000, easing: 'linear', fill: 'forwards' });
-    E.srLive.textContent = audioOnly ? '意图提示，请听音判断' : '意图提示：' + d.label;
+    E.srLive.textContent = audioOnly ? '观众应援，请听音判断' : '观众应援：' + d.label;
   }
   function resolvePrompt(p) {
     const d = RP.config.intents[p.intent];
     H.log({ kind: 'prompt', text: d.label + '提示（' + (p.congruent ? '一致' : '冲突') + (p.modality === 'audio' ? '·仅听觉' : p.modality === 'visual' ? '·仅视觉' : '') + '）→ ' + ({ correct: '正确', wrong: '错误', timeout: '超时' })[p.outcome] + (p.rt != null ? ' ' + Math.round(p.rt * 1000) + 'ms' : '') });
     if (H.promptId !== p.id) return;
     E.promptCard.classList.add(p.outcome);
-    if (p.outcome === 'correct') E.pLabel.textContent = '✓ ' + d.label + ' · ' + Math.round(p.rt * 1000) + 'ms';
-    else if (p.outcome === 'wrong') E.pLabel.textContent = '✗ 你选了「' + RP.config.intents[p.given].label + '」，应为「' + d.label + '」';
-    else E.pLabel.textContent = '⌛ 未回应：' + d.label;
+    if (p.outcome === 'correct') E.pLabel.textContent = '✓ 应援成功！' + (p.rt * 1).toFixed(2) + 's';
+    else if (p.outcome === 'wrong') E.pLabel.textContent = '差一点～观众想要「' + d.label + '」';
+    else E.pLabel.textContent = '⌛ 这次应援错过了，没关系';
     const id = p.id;
     setTimeout(() => { if (H.promptId === id) E.promptCard.hidden = true; }, 750);
   }
@@ -134,6 +148,16 @@
     const pal = RP.stage.pal, rs = document.documentElement.style;
     rs.setProperty('--accent', U.rgb(pal.accent)); rs.setProperty('--glow', U.rgb(pal.glow)); rs.setProperty('--resp', U.rgb(RP.stage.resp));
     E.sw[0].style.background = U.rgb(pal.bg2); E.sw[1].style.background = U.rgb(pal.accent); E.sw[2].style.background = U.rgb(pal.glow); E.sw[3].style.background = U.rgb(RP.stage.resp);
-    E.chipTime.textContent = S.mode === 'session' ? U.fmtTime(S.elapsed()) + ' / ' + U.fmtTime(S.totalDur) : U.fmtTime(S.elapsed());
+    E.chipTime.textContent = S.mode === 'session' ? U.fmtTime(S.elapsed()) + ' / ' + U.fmtTime(S.totalDur) : S.mode === 'ambient' ? '♪ 待机' : U.fmtTime(S.elapsed());
+    // 玩家 HUD
+    E.pgFlow.textContent = fl; E.pgFlowBar.style.width = fl + '%';
+    E.pgTiming.textContent = isNaN(tm) ? '—' : Math.round(tm); E.pgTimingBar.style.width = (isNaN(tm) ? 0 : Math.round(tm)) + '%';
+    E.pgInsight.textContent = ins; E.pgInsightBar.style.width = Math.min(100, ins) + '%';
+    if (H.shownScore !== H.score) {
+      H.shownScore = H.score > H.shownScore + 2000 ? H.score : Math.min(H.score, H.shownScore + Math.max(7, Math.ceil((H.score - H.shownScore) * 0.35)));
+      E.pScore.textContent = H.shownScore.toLocaleString(); E.pScore.classList.remove('bump'); void E.pScore.offsetWidth; E.pScore.classList.add('bump');
+    }
+    E.pCombo.textContent = M.combo >= 5 ? M.combo + ' 连击' + (M.combo >= 30 ? ' 🔥' : M.combo >= 15 ? ' ✨' : '') : (M.active ? '' : RP.game.mode === 'ended' ? '演出结束' : '');
+    E.pHeart.textContent = H.hearts ? '💗 × ' + H.hearts : '';
   };
 })(window.RP = window.RP || {});

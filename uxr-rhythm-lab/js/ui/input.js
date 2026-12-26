@@ -5,7 +5,7 @@
   const I = RP.input = { recent: [], down: {}, drag: null };
   const LANE = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
   const INTENT = { KeyQ: 'soothe', KeyW: 'focus', KeyE: 'release' };
-  const STYLE_KEYS = { Digit1: 'lofi', Digit2: 'citypop', Digit3: 'synthwave', Digit4: 'breakbeat' };
+  const STYLE_KEYS = { Digit1: 'lofi', Digit2: 'citypop', Digit3: 'synthwave', Digit4: 'breakbeat', Digit5: 'dawn' };
 
   I.lanePress = function (lane, heard, src) {
     RP.stage.laneGlow[lane] = 1;
@@ -33,7 +33,8 @@
     if (!m) return;
     RP.audio.countTick(RP.audio.now(), true);
     RP.hud.marker();
-    RP.bus.emit('log', { kind: 'mark', text: '📍 标记' + (m.sinceSwitch != null && m.sinceSwitch < 3 ? '（切换后 ' + m.sinceSwitch.toFixed(1) + 's）' : m.inPrompt ? '（提示中）' : '') + (src === 'bot' ? ' · 模拟被试' : '') });
+    RP.bus.emit('mark', m);
+    RP.bus.emit('log', { kind: 'mark', text: '💗 心动标记' + (m.sinceSwitch != null && m.sinceSwitch < 3 ? '（切换后 ' + m.sinceSwitch.toFixed(1) + 's）' : m.inPrompt ? '（提示中）' : '') + (src === 'bot' ? ' · 自动演示' : '') });
   };
 
   function onKey(e) {
@@ -67,6 +68,7 @@
       case 'Digit0': case 'Numpad0': if (!G.active) G.start('free'); break;
       case 'KeyP': PN.toggleDrawer(); break;
       case 'KeyG': PN.toggleGuide(); break;
+      case 'KeyV': G.toggleView(); break;
       case 'KeyR': RP.report.show(); break;
       case 'KeyH': PN.help(true); break;
       case 'KeyM': G.toggleMute(); break;

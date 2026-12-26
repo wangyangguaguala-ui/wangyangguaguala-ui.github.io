@@ -161,7 +161,7 @@
     M.releasePulse *= k; M.soothePulse *= k; M.missPulse *= k; M.hitPulse *= k;
     M.ev *= Math.exp(-dt / 1.5);
     if (!M.active) { M.load = U.damp(M.load, 0, 2, dt); M.arousal = U.damp(M.arousal, 0.22, 1, dt); M.valence = U.damp(M.valence, 0.2, 1, dt); return; }
-    M.playTime += dt;
+    M.playTime = Math.max(M.playTime + dt, RP.seq.elapsed());   // 以音频时钟为准，低帧率下 dt 被截断也不会少算
     let cnt = 0; const L = RP.notes.list;
     for (let i = 0; i < L.length; i++) { const n = L[i]; if (n.t < vNow) continue; if (n.t > vNow + 2) break; cnt++; }
     const densN = U.clamp(cnt / 2 / 4.5, 0, 1);

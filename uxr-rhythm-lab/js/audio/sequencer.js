@@ -17,7 +17,7 @@
   S.init = function () {
     const cfg = RP.config.styles;
     Object.keys(cfg).forEach((id) => { const st = Object.assign({}, cfg[id]); st.pool = buildPool(st); st.mel = buildMelody(st); STY[id] = st; });
-    S.style = STY.lofi;
+    S.style = STY.dawn || STY.lofi; S.styleId = S.style.id;
   };
   function buildPool(st) {
     const out = [];
@@ -61,8 +61,19 @@
     return plan;
   }
 
+  // 待机背景音乐：一进页面（第一次点击 / 按键后）就响起舒缓的晨光序曲，没有谱面、没有提示
+  S.startAmbient = function () {
+    if (S.running || !A.ready) return;
+    const now = A.ctx.currentTime;
+    S.queue.length = 0; S.records.length = 0; TL.clear();
+    S.mode = 'ambient'; S.running = true; S.chartOn = false; S.step = 0; S.bar = 0; S.loopBar = 0; S.segIdx = 0; S.segBar = 0; S.curSegBar = 0;
+    S.offbeat = false; S.endAt = null; S.promptsOn = false; S.totalDur = 0; S.protocol = null;
+    S.genTime = now + 0.3; S.t0 = S.genTime; S.style = null;
+    applyStyle('dawn', S.genTime, { source: 'start' });
+  };
   S.start = function (mode) {
     const now = A.ctx.currentTime;
+    S.chartOn = true;
     S.queue.length = 0; S.records.length = 0; S.switches.length = 0; TL.clear();
     S.mode = mode; S.running = true; S.step = 0; S.bar = 0; S.loopBar = 0; S.segIdx = 0; S.segBar = 0;
     S.offbeat = false; S.lastSwitch = null; S.endAt = null; S.promptEvery = 0;
@@ -81,6 +92,7 @@
   function applyStyle(id, t, info) {
     const prev = S.style, st = STY[id];
     S.style = st; S.styleId = id; S.bpm = st.bpm; S.stepDur = 60 / st.bpm / 4; S.loopBar = 0;
+    sched(t, (tt) => { if (A.setVinyl) A.setVinyl(st.vinyl || 0, tt); });
     if (info.source === 'start') { TL.push(t, 'styleChange', { to: id, from: null, cued: false, source: 'start', bpmTo: st.bpm }); return; }
     const sw = { t: t, from: prev ? prev.id : null, to: id, cued: !!info.cued, source: info.source, bpmFrom: prev ? prev.bpm : st.bpm, bpmTo: st.bpm, label: info.label || '' };
     S.switches.push(sw); S.lastSwitch = sw;
@@ -123,6 +135,7 @@
         applyStyle(seg.style, t, { cued: !!S.cuePlan[S.segIdx], source: 'protocol', label: seg.label });
       }
       const b = S.segBar;
+      S.curSegBar = b; S.build = seg.build === false ? null : (STY[seg.style].build || null); S.chartFrom = seg.chartFrom || 0;
       S.density = seg.density; S.promptsOn = seg.prompts && b >= (seg.promptFrom || 0); S.promptEvery = seg.promptEvery || 0;
       const was = S.offbeat;
       S.offbeat = !!(seg.offbeat && b >= seg.offbeat[0] && b < seg.offbeat[1]);
@@ -137,7 +150,10 @@
       }
       TL.push(t, 'segProgress', { segIdx: S.segIdx, segBar: b, bars: seg.bars });
       S.segBar++;
+    } else if (S.mode === 'ambient') {
+      S.curSegBar = S.bar; S.build = { bass: 2, kick: 1e9, hat: 1e9, snare: 1e9 }; S.promptsOn = false;
     } else if (S.mode === 'free') {
+      S.curSegBar = 99; S.build = null; S.chartFrom = 0;
       S.density = 1; S.promptsOn = S.bar >= 2; S.promptEvery = 0;
       const was = S.offbeat, lb = S.loopBar % 16;
       S.offbeat = S.style.id === 'breakbeat' && lb >= 8 && lb < 12;
@@ -156,13 +172,16 @@
     const t = base + (s % 2 === 1 ? st.swing * S.stepDur : 0);
     const lb = S.loopBar % 4, chord = st.chords[lb];
     let kick = st.kick[s], snare = st.snare[s];
+    const bl = S.build, sb = S.curSegBar || 0, layer = (k) => !bl || bl[k] == null || sb >= bl[k];
+    if (!layer('kick')) kick = 0;
+    if (!layer('snare')) snare = 0;
     if (S.offbeat) kick = s % 4 === 2 ? 0.9 : (s === 0 ? 0.8 : 0);
     if (st.fill && lb === 3 && s >= 12 && U.hash(st.seed, S.bar, s) < 0.6) snare = Math.max(snare, 0.55);
     if (kick) { sched(t, (tt) => A.kick(tt, kick)); TL.push(t, 'kick', { v: kick, skippable: true }); }
-    if (snare) { sched(t, (tt) => A.snare(tt, snare)); TL.push(t, 'snare', { v: snare, skippable: true }); }
-    const hv = st.hat[s];
+    if (snare) { const rim = st.snareType === 'rim'; sched(t, (tt) => (rim ? A.rim(tt, snare) : A.snare(tt, snare))); TL.push(t, 'snare', { v: snare, skippable: true }); }
+    const hv = layer('hat') ? st.hat[s] : 0;
     if (hv) { const open = !!(st.ohat && st.ohat[s]); sched(t, (tt) => A.hat(tt, hv, open)); }
-    const bv = st.bass[s];
+    const bv = layer('bass') ? st.bass[s] : 0;
     if (bv) { const m = chord.bass + (bv === 5 ? 7 : bv === 8 ? 12 : 0), dur = S.stepDur * st.bassLen; sched(t, (tt) => A.bass(tt, m, dur, 0.5, st.bassType)); }
     if (s === 0) {
       const dur = S.stepDur * 16 * 0.98;
@@ -176,7 +195,7 @@
       TL.push(t, 'lead', { m: m, norm: (m - st.melRange[0]) / (st.melRange[1] - st.melRange[0]), skippable: true });
     }
     if (s % 4 === 0) TL.push(t, 'beat', { beat: s / 4, bar: S.bar, bpm: S.bpm });
-    if (S.chartOn) chartStep(st, t, s, lb, m, kick, snare);
+    if (S.chartOn && (S.mode !== 'session' || (S.curSegBar || 0) >= (S.chartFrom || 0))) chartStep(st, t, s, lb, m, kick, snare);
     S.records.push({ t: t, step: s, bar: S.bar });
     S.genTime += S.stepDur;
     S.step = (s + 1) % 16;

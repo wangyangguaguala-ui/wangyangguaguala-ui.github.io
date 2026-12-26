@@ -106,7 +106,7 @@
       obs: '冲突提示的平均反应时比一致提示慢 ' + Math.round(congEff * 1000) + 'ms（一致 ' + ms(U.mean(rtCon)) + ' / 冲突 ' + ms(U.mean(rtInc)) + '）。',
       hyp: '音乐情绪先“启动”了对应的意图，提示和氛围冲突时需要额外抑制，类似 Stroop 效应。',
       exp: '2（音乐情绪：舒缓 / 激昂）× 3（提示意图）被试内设计，因变量是反应时和正确率；加一组中性音乐作为对照，排除“激昂本身更好认”的解释。',
-      probe: '“安抚”出现在很燃的段落里时，你脑子里在想什么？',
+      probe: '“温柔”应援出现在很燃的段落里时，你脑子里在想什么？',
       design: '游戏里的情绪化提示（任务、NPC 台词）要和 BGM 情绪对齐；需要冲突时就给更长的反应时间。', ev: evid(rtCon.length + rtInc.length)
     });
     if (offJ.length >= 6 && ((recalNotes != null && recalNotes >= 4) || recalNotes === null || hitRate(onJ) - hitRate(offJ) >= 0.15)) cards.push({
@@ -205,7 +205,7 @@
 
     const meta = {
       name: C.name, role: C.role, when: new Date().toLocaleString('zh-CN', { hour12: false }),
-      mode: ({ session: '100 秒实验', free: '自由模式' })[M.mode] || '—', bot: !!(RP.bot && RP.bot.on), dur: dur, partial: S.running,
+      mode: ({ session: '100 秒演出', free: '自由点歌' })[M.mode] || '—', bot: !!(RP.bot && RP.bot.on), dur: dur, partial: S.running,
       settings: Object.assign({}, RP.settings), tier: RP.perf.tier
     };
     const data = { meta: meta, persona: persona, traits: traits, kpis: kpis, findings: findings, cards: top, byIntent: byIntent, byStyle: byStyle, causes: causes, grades: grades, flowAvg: flowAvg };

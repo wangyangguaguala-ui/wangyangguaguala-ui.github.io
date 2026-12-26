@@ -45,7 +45,8 @@
     b.setTransform(dpr, 0, 0, dpr, 0, 0); f.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cs = getComputedStyle(document.documentElement);
     const hudW = parseFloat(cs.getPropertyValue('--hud-w')) || 252, sideW = parseFloat(cs.getPropertyValue('--side-w')) || 272;
-    const left = W > 760 ? 14 + hudW + 8 : 0, right = W > 1040 ? 14 + sideW + 8 : 0;
+    const lab = document.body.classList.contains('view-lab');
+    const left = lab && W > 760 ? 14 + hudW + 8 : 0, right = lab && W > 1040 ? 14 + sideW + 8 : 0;
     const cx = left + (W - left - right) / 2, cy = H * (W > 760 ? 0.385 : 0.44);
     S2.lay = { cx: cx, cy: cy, left: left, right: right };
     document.documentElement.style.setProperty('--stage-cx', cx + 'px');

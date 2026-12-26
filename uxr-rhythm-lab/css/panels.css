@@ -114,3 +114,36 @@ body:not(.guide) [data-explain]:hover::after{display:none}
 .guide-panel kbd{color:#4b3a78;background:#efe8ff;border-color:#d8ccf5}
 .guide-panel .btn{color:#2a1d47;border-color:#d8ccf5;background:#f3edff}
 @media (max-width:900px){.rep-grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.guide-panel{left:10px;right:10px;width:auto}}
+
+/* intro：游戏化说明 */
+.intro .howto{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:7px;font-size:13px;color:var(--muted)}
+.intro .howto li{padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.intro .howto b{color:var(--ink);font-weight:600;margin-right:4px}
+.intro-music{margin-top:12px;font-size:12px;color:var(--accent);transition:opacity .4s}
+.intro-music.on{color:var(--good)}
+/* 演出回顾：玩家总结在上，研究者视角折叠在下 */
+.player-sum{display:grid;grid-template-columns:150px 1fr 280px;gap:16px;align-items:stretch;margin-bottom:16px}
+.grade{display:grid;place-items:center;text-align:center;border-radius:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--accent) 35%,transparent),rgba(255,255,255,.03));border:1px solid var(--line2);padding:12px}
+.grade b{font:900 64px/1 var(--mono);color:#fff;text-shadow:0 0 30px var(--accent)}
+.grade span{font-size:18px;letter-spacing:4px}
+.grade small{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pstats div{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.pstats small{display:block;font-size:11px;color:var(--muted)}
+.pstats b{display:block;font:700 20px/1.3 var(--mono)}
+.pstats em{display:block;font-style:normal;font-size:11px;color:var(--dim)}
+.pnote{padding:14px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(255,179,207,.12),rgba(183,155,255,.08));border:1px solid var(--line2);font-size:13px;line-height:1.65}
+.pnote .who{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:700}
+.pnote .who i{font-style:normal;font-size:26px}
+.pnote p{color:var(--ink)}
+.pnote .best{margin-top:8px;font-size:12px;color:var(--muted)}
+.lab-details{margin-top:6px;border-radius:18px;border:1px dashed var(--line2);padding:4px 14px 10px}
+.lab-details>summary{cursor:pointer;list-style:none;padding:10px 0;font-weight:700;display:flex;align-items:center;gap:8px}
+.lab-details>summary::-webkit-details-marker{display:none}
+.lab-details>summary::before{content:"▸";transition:transform .2s;color:var(--accent)}
+.lab-details[open]>summary::before{transform:rotate(90deg)}
+.lab-details>summary small{font-weight:400;color:var(--muted)}
+@media (max-width:900px){.player-sum{grid-template-columns:1fr}.pstats{grid-template-columns:repeat(2,1fr)}}
+
+/* 玩家视角下，开场卡片靠左，让出舞台中央给正在跳舞的阳呱呱 */
+@media (min-width:1100px){body.view-play .intro{place-items:center start;padding-left:max(24px,4vw)}body.view-play .intro-card{max-width:500px}}

@@ -39,8 +39,10 @@
     let d;
     try { d = RPT.data = RP.insights.build(); } catch (e) { console.error(e); RP.hud.toast('报告生成失败', String(e.message || e)); return; }
     const C = RP.config.candidate, m = d.meta;
-    $('repMeta').textContent = m.when + ' · ' + m.mode + (m.bot ? '（模拟被试）' : '') + ' · 时长 ' + U.fmtTime(m.dur) + (m.partial ? ' · 实验进行中（中途生成，音乐不中断）' : '') + ' · 候选人 ' + C.name;
-    $('repBody').innerHTML =
+    $('repMeta').textContent = m.when + ' · ' + m.mode + (m.bot ? '（自动演示）' : '') + ' · 时长 ' + U.fmtTime(m.dur) + (m.partial ? ' · 演出进行中（中途查看，音乐不中断）' : '') + ' · 作者 ' + C.name;
+    const lab = RP.settings.view === 'lab';
+    $('repBody').innerHTML = playerSummary(d) +
+      '<details class="lab-details"' + (lab ? ' open' : '') + '><summary>🔬 研究者视角：这 100 秒里，我观察到了什么 <small>画像 · 时间轴 · 观察 → 假设 → 实验设计（给面试官看）</small></summary>' +
       '<div class="rep-grid">' +
         '<div class="persona"><div class="emoji">' + d.persona.emoji + '</div><p class="eyebrow">被试行为画像</p><h3>' + esc(d.persona.name) + '</h3><p>' + esc(d.persona.desc) + '</p><canvas id="radarCanvas" width="268" height="210"></canvas></div>' +
         '<div><div class="kpis">' + d.kpis.map((k) => '<div class="kpi"><small>' + esc(k.k) + '</small><b>' + esc(k.v) + '</b><em>' + esc(k.sub) + '</em></div>').join('') + '</div>' +
@@ -53,11 +55,47 @@
         d.cards.map((c, i) => '<div class="hcard" style="--hc:' + c.color + '"><div class="hc-top"><b>' + (i + 1) + '. ' + esc(c.title) + '</b><span>' + esc(c.ev) + '</span></div><dl>' +
           '<dt>观察</dt><dd class="obs">' + esc(c.obs) + '</dd><dt>假设</dt><dd>' + esc(c.hyp) + '</dd><dt>实验</dt><dd>' + esc(c.exp) + '</dd><dt>追问</dt><dd>' + esc(c.probe) + '</dd><dt>建议</dt><dd>' + esc(c.design) + '</dd></dl></div>').join('') +
       '</div></div>' +
-      '<div class="rep-section"><h4>研究局限</h4><p class="limits">' + esc(RP.config.limits) + '</p></div>' +
+      '<div class="rep-section"><h4>研究局限</h4><p class="limits">' + esc(RP.config.limits) + '</p></div></details>' +
       '<div class="rep-section"><h4>联系我</h4><div class="contact"><span>✉️ ' + esc(C.contact.email) + '</span><span>🐙 ' + esc(C.contact.github) + '</span><span>🔗 ' + esc(C.contact.portfolio) + '</span></div></div>';
     $('report').hidden = false; RPT.open = true;
-    requestAnimationFrame(() => { try { drawRadar(d); drawTimeline(); } catch (e) { console.warn(e); } });
+    const draw = () => requestAnimationFrame(() => { try { drawRadar(d); drawTimeline(); } catch (e) { console.warn(e); } });
+    const det = document.querySelector('#repBody .lab-details');
+    if (det) det.addEventListener('toggle', () => { if (det.open && !det._drawn) { det._drawn = true; draw(); } });
+    if (lab) { det._drawn = true; draw(); }
   };
+
+  // ---------- 玩家视角的演出总结：评级、亮点、一句话 ----------
+  function playerSummary(d) {
+    const M = RP.metrics, J = M.judges, n = J.length, hits = J.filter((j) => j.grade !== 'miss').length;
+    const perf = J.filter((j) => j.grade === 'perfect').length;
+    const PR = RP.dual.history.filter((p) => p.outcome), pc = PR.filter((p) => p.outcome === 'correct').length;
+    const acc = n ? hits / n : 0, pa = PR.length ? pc / PR.length : acc, sc = 0.75 * acc + 0.25 * pa;
+    const g = !n ? ['—', '', '还没开始演出'] : sc >= 0.9 ? ['S', '★★★', '全场沸腾'] : sc >= 0.78 ? ['A', '★★★', '观众在跟着唱'] : sc >= 0.62 ? ['B', '★★☆', '越唱越顺'] : ['C', '★☆☆', '热身完毕，下一场会更好'];
+    const proto = RP.seq.protocol || RP.config.protocol, segs = {};
+    J.forEach((j) => { if (j.seg == null) return; const s = segs[j.seg] || (segs[j.seg] = { n: 0, h: 0 }); s.n++; if (j.grade !== 'miss') s.h++; });
+    let best = null; Object.keys(segs).forEach((k) => { const s = segs[k]; if (s.n >= 5 && (!best || s.h / s.n > best.acc)) best = { seg: +k, acc: s.h / s.n }; });
+    const bestName = best && proto[best.seg] ? proto[best.seg].label : null;
+    const hearts = M.marks.length, score = RP.hud.score || 0;
+    const lines = [];
+    if (bestName) lines.push('你在「' + bestName + '」最稳，命中 ' + Math.round(best.acc * 100) + '%。');
+    if (PR.length) lines.push('观众应援回应对了 ' + pc + ' / ' + PR.length + ' 次' + (pa >= 0.8 ? '，台下很买账～' : '。'));
+    if (M.maxCombo >= 20) lines.push('最长连击 ' + M.maxCombo + '，那一段像开了挂。');
+    if (hearts) lines.push('你留下了 ' + hearts + ' 个 💗，阳呱呱会记得这些时刻。');
+    if (!lines.length) lines.push('按 Space 开始一场完整的演出，结束后这里会写下你的高光时刻。');
+    return '<div class="player-sum">' +
+      '<div class="grade"><div><b>' + g[0] + '</b><span>' + g[1] + '</span><small>' + esc(g[2]) + '</small></div></div>' +
+      '<div class="pstats">' +
+        '<div><small>得分</small><b>' + score.toLocaleString() + '</b><em>失误不扣分</em></div>' +
+        '<div><small>命中率</small><b>' + (n ? Math.round(acc * 100) + '%' : '—') + '</b><em>' + hits + ' / ' + n + ' · Perfect ' + perf + '</em></div>' +
+        '<div><small>最长连击</small><b>' + (M.maxCombo || 0) + '</b><em>combo</em></div>' +
+        '<div><small>观众应援</small><b>' + (PR.length ? pc + '/' + PR.length : '—') + '</b><em>温柔 · 专注 · 燃起</em></div>' +
+        '<div><small>心流</small><b>' + Math.round(M.peakFlow || M.flow) + '</b><em>最高值</em></div>' +
+        '<div><small>心动时刻</small><b>' + (hearts ? '💗 × ' + hearts : '—') + '</b><em>Space 留下的</em></div>' +
+      '</div>' +
+      '<div class="pnote"><div class="who"><i>' + d.persona.emoji + '</i>你是「' + esc(d.persona.name) + '」</div><p>' + esc(lines.join('')) + '</p>' +
+        '<p class="best">想知道这个称号是怎么判断出来的？展开下面的研究者视角 ↓</p></div>' +
+    '</div>';
+  }
   RPT.hide = function (silent) {
     $('report').hidden = true; RPT.open = false;
     if (!silent && !RP.game.active) RP.panels.showIntro();

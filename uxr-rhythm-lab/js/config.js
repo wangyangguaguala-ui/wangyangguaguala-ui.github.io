@@ -69,21 +69,41 @@
     probes: [
       '刚才切风格的那一下，你注意到了什么？你是靠听还是靠看来重新找拍子的？',
       '有没有哪一刻你觉得“这不是我的问题”？你当时希望游戏怎么提醒你？',
-      '“安抚”这个提示和当时的音乐对得上吗？对不上的时候，你脑子里在想什么？',
+      '“温柔”应援和当时的音乐对得上吗？对不上的时候，你脑子里在想什么？',
       '你按 Space 标记的那几个时刻，分别发生了什么？',
       '如果要你把这 100 秒讲给朋友听，你会先讲哪一段？'
     ],
     limits: 'n = 1，结论只能当作“值得研究的假设”，不能推广到总体；风格同时改变了 BPM、密度和色彩，这几个变量是混在一起的；还可能有新奇效应和设备延迟的影响。',
 
-    // 双通道意图提示：键位 / 和弦 / 颜色
+    // 双通道意图提示（玩家看到的是“观众应援”）：键位 / 和弦 / 颜色
     intents: {
-      soothe:  { label: '安抚', en: 'Soothe',  key: 'Q', chord: [0, 1], chordLabel: 'D+F', color: '#8fd3ff', icon: '🌙', cue: '放慢 · 包裹 · 温柔' },
-      focus:   { label: '聚焦', en: 'Focus',   key: 'W', chord: [1, 2], chordLabel: 'F+J', color: '#efe9ff', icon: '🎯', cue: '收束 · 精准 · 对准' },
-      release: { label: '释放', en: 'Release', key: 'E', chord: [2, 3], chordLabel: 'J+K', color: '#ffa063', icon: '🔥', cue: '张开 · 跳跃 · 爆发' }
+      soothe:  { label: '温柔', en: 'Soothe',  key: 'Q', chord: [0, 1], chordLabel: 'D+F', color: '#8fd3ff', icon: '🌙', cue: '观众想听温柔一点的' },
+      focus:   { label: '专注', en: 'Focus',   key: 'W', chord: [1, 2], chordLabel: 'F+J', color: '#efe9ff', icon: '🎯', cue: '观众屏住呼吸，等你稳稳唱准' },
+      release: { label: '燃起', en: 'Release', key: 'E', chord: [2, 3], chordLabel: 'J+K', color: '#ffa063', icon: '🔥', cue: '观众举起荧光棒，想一起嗨' }
     },
 
     // 四种音乐风格：BPM / 调式 / 鼓型 / 色板 / 编舞 / 情绪基调
     styles: {
+      // 开场：温柔的电钢琴 + 黑胶底噪，鼓组一层层进来，先让人放松、想玩
+      dawn: {
+        id: 'dawn', name: '晨光序曲', en: 'Morning Prelude', bpm: 76, swing: 0.12, mood: 'soothe', valence: 0.45, arousal: 0.08,
+        drumDensity: 0.2, density: 0.62, melDensity: 0.72, sixteenth: false, seed: 7, dance: 'sway', fill: false,
+        root: 5, scale: [0, 2, 4, 5, 7, 9, 11], melRange: [65, 81],
+        palette: { bg1: '#191334', bg2: '#4b3a70', accent: '#ffd29e', glow: '#ffb0cc', warm: '#ffe3b8' },
+        chords: [
+          { name: 'Fmaj7', q: 'maj', notes: [53, 57, 60, 64], bass: 41 },
+          { name: 'Am7', q: 'min', notes: [55, 57, 60, 64], bass: 45 },
+          { name: 'Dm9', q: 'min', notes: [53, 57, 60, 64], bass: 38 },
+          { name: 'B♭maj7', q: 'maj', notes: [53, 57, 58, 62], bass: 46 }
+        ],
+        kick:  [.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, .38, 0, 0, 0, 0, 0],
+        snare: [0, 0, 0, 0, .55, 0, 0, 0, 0, 0, 0, 0, .55, 0, 0, 0], snareType: 'rim',
+        hat:   [.16, 0, .1, 0, .16, 0, .1, .06, .16, 0, .1, 0, .16, 0, .1, 0],
+        ohat: null,
+        bass:  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        bassType: 'sine', bassLen: 10, leadType: 'keys', leadVol: 0.11, leadLen: 3.2, padType: 'soft', padVol: 0.075, vinyl: 0.05,
+        build: { bass: 1, kick: 2, hat: 3, snare: 4 }
+      },
       lofi: {
         id: 'lofi', name: 'Lo-fi 夜读', en: 'Lo-fi Night', bpm: 82, swing: 0.16, mood: 'soothe', valence: 0.2, arousal: 0.15,
         drumDensity: 0.3, density: 0.62, melDensity: 0.8, sixteenth: false, seed: 11, dance: 'sway', fill: false,
@@ -100,7 +120,7 @@
         hat:   [.35, 0, .25, 0, .35, 0, .25, .15, .35, 0, .25, 0, .35, 0, .25, 0],
         ohat: null,
         bass:  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-        bassType: 'sine', bassLen: 6, leadType: 'triangle', leadVol: 0.07, leadLen: 2.2, padType: 'warm', padVol: 0.085
+        bassType: 'sine', bassLen: 6, leadType: 'keys', leadVol: 0.09, leadLen: 2.4, padType: 'warm', padVol: 0.08, vinyl: 0.04
       },
       citypop: {
         id: 'citypop', name: 'City Pop 霓虹', en: 'Neon City Pop', bpm: 104, swing: 0.05, mood: 'release', valence: 0.65, arousal: 0.5,
@@ -158,14 +178,15 @@
       }
     },
 
-    // 100 秒实验流程（段落以小节计）。切换点的“有/无过渡提示”由 sequencer 随机平衡分配。
+    // 100 秒演出流程（段落以小节计）。玩家看到的是“幕”，研究者视角看到 research 标签。
+    // 切换点的“有/无过渡提示”由 sequencer 随机平衡分配（被试内设计）。
     protocol: [
-      { style: 'lofi',      bars: 6, density: 0.75, prompts: true, promptFrom: 2, label: '基线 Baseline' },
-      { style: 'citypop',   bars: 8, density: 1.0,  prompts: true, label: '切换 ①' },
-      { style: 'synthwave', bars: 8, density: 1.05, prompts: true, promptEvery: 2, label: '双任务高负荷' },
-      { style: 'breakbeat', bars: 8, density: 1.0,  prompts: true, offbeat: [2, 6], label: '反拍重校准' },
-      { style: 'citypop',   bars: 8, density: 1.0,  prompts: true, label: '复现 · 习惯' },
-      { style: 'synthwave', bars: 6, density: 1.1,  prompts: true, label: '终章' }
+      { style: 'dawn',      bars: 8, density: 0.85, prompts: true, promptFrom: 4, chartFrom: 1, label: '第一幕 · 晨光序曲', research: '基线 Baseline（舒缓热身）' },
+      { style: 'citypop',   bars: 8, density: 1.0,  prompts: true, label: '第二幕 · 霓虹街角', research: '切换 ①' },
+      { style: 'synthwave', bars: 8, density: 1.0,  prompts: true, promptEvery: 2, label: '第三幕 · 午夜公路', research: '双任务高负荷' },
+      { style: 'breakbeat', bars: 8, density: 0.95, prompts: true, offbeat: [2, 6], label: '第四幕 · 反拍迷宫', research: '反拍重校准' },
+      { style: 'citypop',   bars: 6, density: 1.0,  prompts: true, label: '第五幕 · 再访街角', research: '复现 · 习惯' },
+      { style: 'lofi',      bars: 4, density: 0.8,  prompts: false, label: '安可 · 星空晚安', research: '冷却 Cool-down' }
     ]
   };
 })(window.RP = window.RP || {});

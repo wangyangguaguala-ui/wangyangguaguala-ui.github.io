@@ -37,6 +37,12 @@ try {
   if (process.env.FORCE_TIER) await ev('RP.perf.auto=false; RP.perf.set("' + process.env.FORCE_TIER + '")');
   await sleep(2500);
   await shot('01-idle'); logs.push('STATE idle ' + await state());
+  // 点一下空白处解锁音频 → 待机音乐（晨光序曲）响起，角色进入待机舞步
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1250, y: 300, button: 'left', clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1250, y: 300, button: 'left', clickCount: 1 });
+  await sleep(5000); await shot('01b-ambient'); logs.push('STATE ambient ' + await state());
+  await ev('RP.char3d.st.zoomT = 1.5; RP.panels.hideIntro()'); await sleep(2500); await shot('01c-zoom');
+  await ev('RP.char3d.st.zoomT = 1; RP.panels.showIntro()'); await sleep(600);
   if (scenario === 'quick') {
     await key('KeyA', 'a', 65); await sleep(9000); await shot('02-demo'); logs.push('STATE demo ' + await state());
   } else {
@@ -46,7 +52,8 @@ try {
     for (const m of marks) { await sleep((m - t) * 1000); t = m; await shot('02-demo-' + m + 's'); logs.push('STATE ' + m + 's ' + await state()); }
     for (let i = 0; i < 30; i++) { await sleep(1000); if (await ev('RP.report.open')) break; }
     await sleep(800); await shot('03-report'); logs.push('STATE report ' + await state());
-    await ev('document.querySelector("#repBody").scrollTop = 520'); await sleep(300); await shot('04-report-cards');
+    await ev('(() => { const d = document.querySelector("#repBody .lab-details"); if (d) d.open = true; document.querySelector("#repBody").scrollTop = 900; })()'); await sleep(500); await shot('04-report-cards');
+    await key('KeyV', 'v', 86); await sleep(300);
     await key('Escape', 'Escape', 27); await sleep(400);
     await key('KeyP', 'p', 80); await sleep(700); await shot('05-drawer');
     await ev('RP.panels.tab("methods")'); await sleep(400); await shot('06-methods');

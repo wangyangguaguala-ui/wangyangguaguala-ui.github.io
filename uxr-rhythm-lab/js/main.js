@@ -2,7 +2,7 @@
 (function (RP) {
   'use strict';
   const U = RP.util, bus = RP.bus, A = RP.audio, $ = U.el;
-  RP.settings = Object.assign({ adaptive: true, cueMode: 'balanced', modality: 'av', offset: 0, volume: 0.8, muted: false }, U.store.get('settings', {}));
+  RP.settings = Object.assign({ adaptive: true, cueMode: 'balanced', modality: 'av', offset: 0, volume: 0.8, muted: false, view: 'play' }, U.store.get('settings', {}));
   RP.saveSettings = () => U.store.set('settings', RP.settings);
   const G = RP.game = { active: false, mode: 'idle', lastMode: 'session', lastBot: false, chord: null };
   const clock = { lastBeatT: 0, beatIdx: 0, bpm: 82 };
@@ -32,6 +32,20 @@
   bus.on('beat', (e) => { clock.lastBeatT = e.t; clock.beatIdx = e.bar * 4 + e.beat; clock.bpm = e.bpm; });
   bus.on('sessionEnd', () => G.finish('end'));
 
+  // ---------- 玩家视角（默认，像一场演出）/ 研究者视角（V，给面试官看研究设计） ----------
+  G.setView = function (v, silent) {
+    RP.settings.view = v === 'lab' ? 'lab' : 'play'; RP.saveSettings();
+    document.body.classList.toggle('view-lab', RP.settings.view === 'lab');
+    document.body.classList.toggle('view-play', RP.settings.view === 'play');
+    const b = $('btnView'); if (b) b.innerHTML = (RP.settings.view === 'lab' ? '🎤 玩家视角' : '🔬 研究者视角') + '<kbd>V</kbd>';
+    RP.stage.resize();
+    if (!silent) RP.hud.toast(RP.settings.view === 'lab' ? '🔬 研究者视角' : '🎤 玩家视角', RP.settings.view === 'lab' ? '左边是实时研究指标，右边是音频可视化和研究日志；把鼠标移到虚线框上可以看到解释。' : '只留下分数和三颗宝石，专心享受演出～');
+  };
+  G.toggleView = function () { G.setView(RP.settings.view === 'lab' ? 'play' : 'lab'); };
+  // 待机音乐：舒缓的晨光序曲，游戏没开始时也在轻轻放着
+  function ambient() { if (A.ready && !G.active && !RP.seq.running) { RP.seq.startAmbient(); const im = $('introMusic'); if (im) { im.textContent = '🎵 开场音乐在放了，准备好就按 Space 开始演出'; im.classList.add('on'); } } }
+  G.ambient = ambient;
+
   async function ensureAudio() {
     await A.init();
     A.setVolume(RP.settings.volume); A.setMuted(RP.settings.muted);
@@ -47,8 +61,8 @@
     clock.beatIdx = 0; clock.lastBeatT = RP.seq.t0; clock.bpm = RP.seq.bpm;
     document.body.classList.add('is-playing'); document.body.classList.remove('is-idle');
     RP.panels.hideIntro();
-    RP.hud.setMode(opts.bot ? '模拟被试' : mode === 'session' ? '实验中' : '自由模式');
-    bus.emit('log', { kind: 'sys', text: (opts.bot ? '模拟被试' : '被试') + '开始 · ' + (mode === 'session' ? '100 秒实验' : '自由模式（1–4 切风格，Esc 结束）') + ' · 过渡提示：' + LABEL[RP.settings.cueMode] + ' · 提示模态：' + LABEL[RP.settings.modality] });
+    RP.hud.setMode(opts.bot ? '自动演示' : mode === 'session' ? '演出中' : '自由点歌');
+    bus.emit('log', { kind: 'sys', text: (opts.bot ? '自动演示（模拟玩家）' : '玩家') + '开始 · ' + (mode === 'session' ? '100 秒演出（6 段实验流程）' : '自由模式（1–5 切风格，Esc 结束）') + ' · 过渡提示：' + LABEL[RP.settings.cueMode] + ' · 提示模态：' + LABEL[RP.settings.modality] });
   };
   G.finish = function (why) {
     if (!G.active) return;
@@ -56,19 +70,20 @@
     RP.metrics.finish();
     document.body.classList.remove('is-playing');
     RP.hud.setMode('已结束');
-    bus.emit('log', { kind: 'sys', text: why === 'abort' ? '本局提前结束，生成阶段性报告' : '实验结束，正在生成洞察报告…' });
+    bus.emit('log', { kind: 'sys', text: why === 'abort' ? '本局提前结束，生成阶段性回顾' : '演出结束，正在生成回顾…' });
     setTimeout(() => { if (!RP.report.open && !G.active) RP.report.show(); }, why === 'abort' ? 300 : 1700);
+    setTimeout(ambient, why === 'abort' ? 1500 : 4200);   // 演出结束后，开场音乐重新轻轻响起
   };
   G.abort = function () { if (!G.active) return; RP.seq.stop(); if (A.ready) A.crash(A.now(), 0.5); G.finish('abort'); };
   G.toggleBot = function () {
     if (!G.active) { G.start('session', { bot: true }); return; }
     RP.bot.on = !RP.bot.on; if (RP.bot.on) RP.bot.reset();
-    RP.hud.setMode(RP.bot.on ? '模拟被试' : (G.mode === 'session' ? '实验中' : '自由模式'));
-    bus.emit('log', { kind: 'sys', text: RP.bot.on ? '模拟被试接管' : '交还给真人被试' });
+    RP.hud.setMode(RP.bot.on ? '自动演示' : (G.mode === 'session' ? '演出中' : '自由点歌'));
+    bus.emit('log', { kind: 'sys', text: RP.bot.on ? '自动演示接管' : '交还给玩家' });
   };
   G.style = function (id) {
     if (!G.active) { RP.seq.styleId = id; G.start('free'); return; }
-    if (RP.seq.mode !== 'free') { RP.hud.toast('实验进行中', '风格由实验流程控制；自由模式（按 0 开始）可以手动切换。'); return; }
+    if (RP.seq.mode !== 'free') { RP.hud.toast('演出进行中', '曲目按演出流程走；自由点歌（按 0 开始）可以随时换歌。'); return; }
     RP.seq.requestStyle(id);
   };
   G.toggleMute = function () {
@@ -135,6 +150,8 @@
     RP.input.init();
     $('btnMute').textContent = RP.settings.muted ? '🔇' : '🔊';
     $('btnMute').onclick = () => G.toggleMute();
+    $('btnView').onclick = () => G.toggleView();
+    G.setView(RP.settings.view, true);
     $('btnTier').onclick = () => { G.cycleTier(); updateTierBtn(); };
     $('btnStart').onclick = () => G.start('session');
     $('btnDemo').onclick = () => G.start('session', { bot: true });
@@ -144,7 +161,7 @@
     updateTierBtn();
     window.addEventListener('resize', () => { clearTimeout(boot._rt); boot._rt = setTimeout(() => RP.stage.resize(), 120); });
     // 首次交互即解锁音频（空按也有声音反馈）
-    const unlock = () => { if (!A.ready && !A.failed) ensureAudio().catch(() => {}); };
+    const unlock = () => { if (!A.ready && !A.failed) ensureAudio().then(() => setTimeout(ambient, 60)).catch(() => {}); };
     window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
     document.addEventListener('visibilitychange', () => {
       if (!A.ready) return;

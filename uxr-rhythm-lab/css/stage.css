@@ -119,3 +119,27 @@ body.tier-low .logo{animation:none}
   .keyhint{display:none}
   .prompt{min-width:0;width:calc(100vw - 20px);top:auto;bottom:170px}
 }
+/* ===== 玩家视角（默认）/ 研究者视角（V） ===== */
+body.view-play .hud, body.view-play .lab-only{display:none!important}
+body.view-lab .playhud{display:none}
+.playhud{position:fixed;z-index:4;top:calc(var(--top) + 8px);left:16px;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.gems{display:flex;flex-direction:column;gap:6px}
+.gem{position:relative;width:172px;height:30px;border-radius:999px;background:rgba(14,10,30,.55);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12.5px}
+.gem i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 50%,transparent),color-mix(in srgb,var(--c) 12%,transparent));transition:width .45s ease}
+.gem span,.gem b{position:relative}
+.gem b{margin-left:auto;font-family:var(--mono);color:var(--c)}
+.score{padding:8px 14px 9px;border-radius:16px;background:rgba(14,10,30,.5);border:1px solid var(--line);width:172px}
+.score small{display:block;font-size:10px;letter-spacing:.22em;color:var(--dim)}
+.score b{display:block;font:800 26px/1.15 var(--mono);color:#fff}
+.score b.bump{animation:scoreBump .22s ease}
+.score span{display:block;font-size:12px;color:var(--accent);min-height:16px}
+.score em{display:block;font-style:normal;font-size:12px;color:#ffb3cf;min-height:15px}
+@keyframes scoreBump{50%{transform:scale(1.1);color:var(--accent)}}
+body:not(.tier-low) .gem, body:not(.tier-low) .score{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.view-play .toasts{right:16px}
+/* 观众应援气泡：放在角色左侧，不挡脸 */
+.prompt{left:calc(var(--stage-cx,50%) - 330px);top:27%}
+.prompt::after{content:"";position:absolute;right:-10px;top:50px;border:10px solid transparent;border-left-color:color-mix(in srgb,var(--pc,#fff) 55%,transparent);border-right:0}
+.prompt .pbadge{font-size:10.5px;letter-spacing:.16em;color:var(--muted);margin:0 0 6px}
+@media (max-width:900px){.prompt{left:50%;top:calc(var(--top) + 12px)}.prompt::after{display:none}.playhud{transform:scale(.86);transform-origin:top left}}
+

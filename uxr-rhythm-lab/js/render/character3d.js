@@ -9,12 +9,14 @@
   const C = RP.char3d = { state: 'idle', ready: false };
   let T = null, renderer = null, scene, camera, root, girl, shadow, zoomFit = 1;
   const J = {}, R = { len: {}, dir: {}, foot: {} }, nodes = {}, bulbs = [], woofers = [], lights = {}, outlines = [], tmp = {};
-  let frame = 0, blushMat = null, bulbBase = null, colA = null, colB = null, AXIS_Y = null;
+  let frame = 0, blushMat = null, bulbBase = null, colA = null, colB = null, AXIS_Y = null, girlQ0 = null, spinQ = null;
   const st = C.st = {
     styleId: 'lofi', prevStyle: 'lofi', blend: 1, expr: 'open', exprUntil: 0, exprPri: 0, blinkAt: 2, blinkUntil: 0,
     react: null, reactT0: 0, reactDur: 1, mouth: 0, pitch: 0.5, kick: 0, snare: 0, snareSign: 1, browUp: 0,
     lookX: 0, lookY: 0, lx: 0, ly: 0, hair: { x: 0, z: 0, vx: 0, vz: 0 }, lastHx: 0, lastHy: 0,
-    yaw: 0, yawT: 0, pitchT: 0, pitchC: 0, zoomT: 1, zoom: 1, ended: false, beatCount: 0
+    yaw: 0, yawT: 0, pitchT: 0, pitchC: 0, zoomT: 1, zoom: 1, ended: false, beatCount: 0,
+    skirt: { x: 0, z: 0, vx: 0, vz: 0, flare: 0 }, aho: { x: 0, z: 0, vx: 0, vz: 0 }, lastNod: 0, lastTilt: 0, lastSpin: 0, spinVel: 0,
+    eye: { x: 0, y: 0, sx: 0, sy: 0, next: 1 }, micOut: 0, move: '', lastPhrase: -1
   };
   const nowS = () => performance.now() / 1000;
 
@@ -87,6 +89,9 @@
       J[n] = get('J_' + n); if (!J[n]) throw new Error('模型缺少关节 J_' + n);
       R[n] = J[n].position.clone();
     });
+    // 可选关节（新版模型）：裙摆、呆毛
+    ['Skirt', 'Ahoge'].forEach((n) => { J[n] = get('J_' + n) || null; });
+    girlQ0 = girl.quaternion.clone(); spinQ = new T.Quaternion();
     ['L', 'R'].forEach((s) => {
       R.len['up' + s] = J['Elbow_' + s].position.length(); R.dir['up' + s] = J['Elbow_' + s].position.clone().normalize();
       R.len['fo' + s] = J['Hand_' + s].position.length(); R.dir['fo' + s] = J['Hand_' + s].position.clone().normalize();
@@ -97,6 +102,8 @@
     nodes.expr = { soft: get('Expr_Soft'), happy: get('Expr_Happy'), dizzy: get('Expr_Dizzy'), open: get('Expr_Open'), star: get('Expr_Star') };
     nodes.mouthOpen = get('Mouth_Open'); nodes.smile = get('Mouth_Smile'); nodes.brows = get('Brows'); nodes.mic = get('Mic');
     nodes.browsY = nodes.brows ? nodes.brows.position.y : 0;
+    nodes.iris = ['Iris_L', 'Iris_R'].map(get).filter(Boolean).map((o) => ({ o: o, x: o.position.x, y: o.position.y }));
+    nodes.eyeOpenL = get('EyeOpenG_L'); nodes.happyR = get('EyeHappy_R');
     for (let i = 0; i < 36; i++) { const b = get('Stage_Bulb_' + String(i).padStart(2, '0')); if (b && b.material) { b.material = b.material.clone(); bulbs.push(b); } }
     bulbBase = bulbs.length ? bulbs[0].material.emissive.clone() : new T.Color(1, 0.8, 0.3);
     woofers.push.apply(woofers, [get('Speaker_L_Woofer'), get('Speaker_R_Woofer')].filter(Boolean));
@@ -108,7 +115,7 @@
       fragmentShader: 'uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }',
       side: T.BackSide
     });
-    const skip = /^(Eye|Brow|Smile|Blush|MouthShape|Tongue|Stage_Bulb|Ruffle_|Bang_)/;
+    const skip = /^(Eye|Brow|Smile|Blush|MouthShape|Tongue|Stage_Bulb|Stage_Star|Ruffle_|Nose|HairHi|MicGrille|MicBand)/;
     meshes.forEach((o) => { if (skip.test(o.name)) return; const ol = new T.Mesh(o.geometry, olMat); ol.name = o.name + '_ol'; o.add(ol); outlines.push(ol); });
     outlines.forEach((o) => { o.visible = RP.perf.p.outline; });
 
@@ -138,7 +145,7 @@
     camera.aspect = w / h;
     camera.setViewOffset(w, h, -(lay.cx - w / 2), -(lay.cy - h / 2), w, h);
     const avail = Math.max(200, w - lay.left - lay.right);
-    zoomFit = Math.min(1.05, (avail / h) * 6.28 / 6.9);
+    zoomFit = Math.min(lay.left || lay.right ? 1.05 : 1.2, (avail / h) * 6.28 / 6.9);
     camera.zoom = zoomFit * st.zoom;
     camera.updateProjectionMatrix();
   };
@@ -172,6 +179,7 @@
   });
   bus.on('judge', (e) => {
     if (e.grade === 'miss') { if (!st.react || st.react === 'miss') react('miss', 0.45); setExpr('dizzy', 0.4, 1); }
+    else if (e.grade === 'perfect' && RP.metrics.combo && RP.metrics.combo % 25 === 0) setExpr('wink', 0.9, 1);
     else if (e.grade === 'perfect' && RP.metrics.combo && RP.metrics.combo % 10 === 0) setExpr('star', 0.8, 1);
   });
   const EXPR_OF = { soothe: 'soft', focus: 'open', release: 'star' };
@@ -184,8 +192,8 @@
   bus.on('sessionEnd', () => { st.ended = true; react('bow', 2.6); setExpr('happy', 3, 3); });
 
   // ---------- 编舞（手部目标在脊柱局部坐标；R = 持麦手） ----------
-  const NK = ['hx', 'hy', 'hz', 'hrx', 'hry', 'hrz', 'srx', 'sry', 'srz', 'nod', 'turn', 'tilt'], AK = ['L', 'R', 'fL', 'fR'];
-  function P0() { return { hx: 0, hy: 0, hz: 0, hrx: 0, hry: 0, hrz: 0, srx: 0, sry: 0, srz: 0, nod: 0, turn: 0, tilt: 0, L: [0.42, -0.12, 0.12], R: [-0.17, 0.06, 0.4], fL: [0, 0, 0], fR: [0, 0, 0] }; }
+  const NK = ['hx', 'hy', 'hz', 'hrx', 'hry', 'hrz', 'srx', 'sry', 'srz', 'nod', 'turn', 'tilt', 'spin', 'micOut'], AK = ['L', 'R', 'fL', 'fR'];
+  function P0() { return { hx: 0, hy: 0, hz: 0, hrx: 0, hry: 0, hrz: 0, srx: 0, sry: 0, srz: 0, nod: 0, turn: 0, tilt: 0, spin: 0, micOut: 0, L: [0.42, -0.12, 0.12], R: [-0.17, 0.06, 0.4], fL: [0, 0, 0], fR: [0, 0, 0] }; }
   function lerpPose(a, b, k) {
     const o = {};
     for (let i = 0; i < NK.length; i++) o[NK[i]] = a[NK[i]] + (b[NK[i]] - a[NK[i]]) * k;
@@ -224,6 +232,79 @@
     }
   };
   C.DANCE = DANCE;
+  // ---------- 舞步库：每 2 小节（8 拍）换一个动作，按风格家族循环；换动作时 0.6 拍平滑过渡 ----------
+  const ss = (x) => { x = U.clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  function spinAt(p, ph, from, len, armsOpen) { // 在乐句第 from 拍开始，用 len 拍转一圈
+    const lp = fr(ph / 8) * 8, e = ss((lp - from) / len), a = Math.sin(PI * e);
+    p.spin = e * 2 * PI; p.hy += 0.035 * a; if (armsOpen) p.L = lerp3(p.L, [0.56, 0.16, 0.02], a);
+    p.tilt += 0.1 * a; return p;
+  }
+  const MOVES = {
+    // 舒缓（晨光 / Lo-fi）
+    sway: DANCE.sway,
+    swayWave(ph) { const p = DANCE.sway(ph), w = Math.sin(ph * PI); p.L = [0.36 + 0.1 * w, 0.6, 0.14]; p.tilt += 0.05 * w; p.turn += 0.12; return p; },
+    swayHeart(ph) { const p = DANCE.sway(ph); p.L = [0.05, 0.12, 0.27]; p.tilt = 0.2 + 0.05 * Math.sin(ph * PI / 2); p.nod += 0.05; p.hrz += 0.03; return p; },
+    swayCheek(ph) { const p = DANCE.sway(ph), s = Math.sin(ph * PI / 2); p.L = [0.17, 0.4, 0.2]; p.tilt = 0.22 + 0.04 * s; p.turn -= 0.08; p.hx += 0.02 * s; return p; },
+    twirl(ph) { return spinAt(DANCE.sway(ph), ph, 5, 2.6, true); },
+    // City Pop
+    step: DANCE.step,
+    stepPoint(ph) {
+      const p = DANCE.step(ph), up = Math.floor(ph) % 2 === 0, b = pulse(ph, 5);
+      p.L = up ? [0.5, 0.56 + 0.04 * b, 0.18] : [0.1, -0.16, 0.32]; p.turn += up ? 0.18 : -0.06; p.tilt += up ? 0.1 : -0.04; p.hrz += up ? -0.05 : 0.04;
+      return p;
+    },
+    stepKick(ph) {
+      const p = DANCE.step(ph), odd = Math.floor(ph) % 2 === 1, l = Math.sin(PI * fr(ph));
+      if (odd) { p.fL = [0.02, 0.07 * l, 0.17 * l]; p.srx -= 0.06 * l; p.hy += 0.02 * l; } else p.fL = [0, 0, 0];
+      p.L = [0.44, 0.08 + 0.1 * l, 0.12]; return p;
+    },
+    stepSpin(ph) { return spinAt(DANCE.step(ph), ph, 6, 1.6, true); },
+    // Synthwave
+    drive: DANCE.drive,
+    driveReach(ph) { const p = DANCE.drive(ph), s = Math.sin(ph * PI / 4); p.L = [0.22 + 0.24 * s, 0.22, 0.52]; p.turn += 0.28 * s; p.sry += 0.12 * s; return p; },
+    driveLean(ph) { const p = DANCE.drive(ph), b = pulse(ph, 4); p.srx = -0.08; p.L = [0.33, -0.26, -0.02]; p.nod = 0.06 + 0.14 * b; p.tilt -= 0.08; p.hrz += 0.04; return p; },
+    driveSpin(ph) { return spinAt(DANCE.drive(ph), ph, 5.5, 2, true); },
+    // Breakbeat
+    hype: DANCE.hype,
+    hypeMic(ph) { const p = DANCE.hype(ph), b = pulse(ph, 5); p.micOut = 1; p.R = [-0.4, 0.48, 0.28]; p.L = [0.32, 0.28 + 0.3 * b, 0.2]; p.turn -= 0.15; p.nod -= 0.05; return p; },
+    hypePump(ph) { const p = DANCE.hype(ph), b = pulse(ph, 6); p.L = [0.28, 0.32 + 0.34 * b, 0.16]; p.nod = 0.24 * b - 0.04; p.srx = 0.06 * b; return p; },
+    hypeSpinJump(ph) { const p = spinAt(DANCE.hype(ph), ph, 6, 1.4, true), lp = fr(ph / 8) * 8, j = Math.sin(PI * ss((lp - 6) / 1.4)); p.hy += 0.12 * j; p.fL[1] += 0.1 * j; p.fR[1] += 0.1 * j; return p; },
+    // 待机（没在演出时）
+    idle(ph) {
+      const p = P0(), s = Math.sin(ph * PI / 8), br = Math.sin(ph * PI / 2);
+      p.hx = 0.03 * s; p.hrz = 0.04 * s; p.tilt = 0.08 * s; p.srx = 0.012 * br; p.nod = 0.02 * br;
+      p.fL = [0, 0.012 * Math.max(0, s), 0]; p.fR = [0, 0.012 * Math.max(0, -s), 0];
+      p.L = [0.43, -0.12 + 0.02 * br, 0.12]; return p;
+    },
+    idleWave(ph) {
+      const p = MOVES.idle(ph), lp = fr(ph / 8) * 8, k = Math.sin(PI * ss(lp / 7.5)), w = Math.sin(ph * PI * 2.4);
+      p.L = lerp3(p.L, [0.36 + 0.07 * w, 0.6, 0.22], k); p.tilt += 0.14 * k; p.turn += 0.06 * k; return p;
+    },
+    idleLook(ph) { const p = MOVES.idle(ph), lp = fr(ph / 8) * 8; p.turn += 0.38 * Math.sin(lp / 8 * 2 * PI); p.nod -= 0.06 * Math.sin(lp / 8 * PI); return p; },
+    idleStretch(ph) {
+      const p = MOVES.idle(ph), lp = fr(ph / 8) * 8, k = Math.sin(PI * ss((lp - 1) / 5));
+      p.L = lerp3(p.L, [0.22, 0.66, 0.04], k); p.srx -= 0.08 * k; p.nod -= 0.12 * k; p.hy += 0.02 * k; return p;
+    }
+  };
+  const FAM = {
+    sway: ['sway', 'swayWave', 'sway', 'swayHeart', 'swayCheek', 'twirl'],
+    step: ['step', 'stepPoint', 'step', 'stepKick', 'stepPoint', 'stepSpin'],
+    drive: ['drive', 'driveReach', 'drive', 'driveLean', 'driveReach', 'driveSpin'],
+    hype: ['hype', 'hypeMic', 'hypePump', 'hype', 'hypeMic', 'hypeSpinJump'],
+    idle: ['idle', 'idleWave', 'idle', 'idleLook', 'idle', 'idleStretch']
+  };
+  function famPose(fam, ph) {
+    const list = FAM[fam] || FAM.sway, ix = Math.floor(ph / 8), lp = ph - ix * 8;
+    const cur = list[((ix % list.length) + list.length) % list.length];
+    let p = MOVES[cur](ph);
+    if (lp < 0.6 && ix > 0) { const prev = list[(((ix - 1) % list.length) + list.length) % list.length]; if (prev !== cur) p = lerpPose(MOVES[prev](ph), p, ss(lp / 0.6)); }
+    st.move = cur;
+    if (cur === 'idleWave' && st.lastPhrase !== ix) setExpr('wink', 0.7, 0);
+    st.lastPhrase = ix;
+    return p;
+  }
+  C.MOVES = MOVES; C.FAM = FAM;
   function reactPose(name, p, k, t) {
     const q = lerpPose(p, p, 0), el = t - st.reactT0;
     switch (name) {
@@ -289,6 +370,7 @@
   }
   function applyPose(p) {
     const t = tmp;
+    if (girlQ0) { spinQ.setFromAxisAngle(AXIS_Y, p.spin || 0); girl.quaternion.copy(girlQ0).multiply(spinQ); }
     J.Hips.position.set(R.Hips.x + p.hx, R.Hips.y + p.hy, R.Hips.z + p.hz);
     t.eul.set(p.hrx, p.hry, p.hrz, 'YXZ'); J.Hips.quaternion.setFromEuler(t.eul);
     t.eul.set(p.srx, p.sry, p.srz, 'YXZ'); J.Spine.quaternion.setFromEuler(t.eul);
@@ -308,6 +390,35 @@
     J.HairBack.rotation.set(h.x, 0, h.z);
   }
 
+  function spring(s, tx, tz, k, d, dt, lim) {
+    s.vz += ((tz - s.z) * k - s.vz * d) * dt; s.vx += ((tx - s.x) * k - s.vx * d) * dt;
+    s.z = U.clamp(s.z + s.vz * dt, -lim, lim); s.x = U.clamp(s.x + s.vx * dt, -lim, lim);
+  }
+  function secondary(p, dt, n) {
+    let dsp = (p.spin || 0) - st.lastSpin; if (Math.abs(dsp) > PI) dsp = 0; st.lastSpin = p.spin || 0;
+    st.spinVel = U.damp(st.spinVel, dsp / Math.max(dt, 1e-3), 8, dt);
+    if (J.Skirt) {
+      const sk = st.skirt, vx = (p.hx - st.lastHx) / Math.max(dt, 1e-3);
+      spring(sk, U.clamp(-p.srx * 0.4 + p.hy * 0.4, -0.2, 0.2), U.clamp(vx * 0.5 + p.hrz * -0.5, -0.2, 0.2), 90, 10, dt, 0.25);
+      sk.flare = U.damp(sk.flare, U.clamp(Math.abs(st.spinVel) / 9, 0, 1), 6, dt);
+      J.Skirt.rotation.set(sk.x, 0, sk.z);
+      const f = sk.flare; J.Skirt.scale.set(1 + 0.14 * f, 1 - 0.1 * f, 1 + 0.14 * f);
+    }
+    if (J.Ahoge) {
+      const a = st.aho, vn = (p.nod - st.lastNod) / Math.max(dt, 1e-3), vt = (p.tilt - st.lastTilt) / Math.max(dt, 1e-3);
+      st.lastNod = p.nod; st.lastTilt = p.tilt;
+      spring(a, U.clamp(-vn * 0.12 - st.kick * 0.25, -0.6, 0.6), U.clamp(-vt * 0.12 - st.spinVel * 0.03, -0.6, 0.6), 160, 7, dt, 0.7);
+      J.Ahoge.rotation.set(a.x, 0, a.z);
+    }
+    // 眼神：跟随鼠标 + 不时的小扫视；转圈时看向前方
+    const e = st.eye;
+    if (n > e.next) { e.sx = (Math.random() - 0.5) * 0.7; e.sy = (Math.random() - 0.5) * 0.5; e.next = n + 0.8 + Math.random() * 2.4; }
+    const tx = U.clamp(st.lx * 0.9 + e.sx * 0.5, -1, 1), ty = U.clamp(-st.ly * 0.7 + e.sy * 0.5 + (st.pitch - 0.5) * 0.4, -1, 1);
+    e.x = U.damp(e.x, tx, 14, dt); e.y = U.damp(e.y, ty, 14, dt);
+    for (let i = 0; i < nodes.iris.length; i++) { const it = nodes.iris[i]; it.o.position.x = it.x + e.x * 0.012; it.o.position.y = it.y + e.y * 0.008; }
+    st.micOut = U.damp(st.micOut, p.micOut || 0, 8, dt);
+  }
+
   function expressions(n, ctx) {
     let e = n < st.exprUntil ? st.expr : 'open';
     if (st.ended && n >= st.exprUntil) e = 'happy';
@@ -315,7 +426,9 @@
       if (n > st.blinkAt) { st.blinkUntil = n + 0.12; st.blinkAt = n + 2.4 + Math.random() * 3; }
       if (n < st.blinkUntil) e = 'soft';
     }
-    for (const k in nodes.expr) if (nodes.expr[k]) nodes.expr[k].visible = k === e;
+    for (const k in nodes.expr) if (nodes.expr[k]) nodes.expr[k].visible = k === e || (e === 'wink' && (k === 'open' || k === 'happy'));
+    if (nodes.eyeOpenL) nodes.eyeOpenL.visible = e !== 'wink';
+    if (nodes.happyR) nodes.happyR.visible = e !== 'wink';
     const m = Math.max(st.mouth, st.react === 'release' ? 0.8 : 0, e === 'star' ? 0.5 : 0);
     const open = m > 0.1;
     if (nodes.mouthOpen) { nodes.mouthOpen.visible = open; if (open) nodes.mouthOpen.scale.set(1 - 0.1 * m, 0.35 + 1.1 * m, 1); }
@@ -364,9 +477,10 @@
     st.blend = Math.min(1, st.blend + dt / 0.6);
     st.lx = U.damp(st.lx, st.lookX, 5, dt); st.ly = U.damp(st.ly, st.lookY, 5, dt);
     const STY = RP.seq.styles, ph = ctx.phase;
-    const dB = DANCE[(STY[st.styleId] || STY.lofi).dance];
-    let p = dB(ph);
-    if (st.blend < 1) { const dA = DANCE[(STY[st.prevStyle] || STY.lofi).dance], k = st.blend * st.blend * (3 - 2 * st.blend); p = lerpPose(dA(ph), p, k); }
+    const famOf = (id) => (ctx.running ? (STY[id] || STY.lofi).dance : (RP.seq.running ? 'sway' : 'idle'));
+    let p = famPose(famOf(st.styleId), ph);
+    if (st.blend < 1) { const k = st.blend * st.blend * (3 - 2 * st.blend); p = lerpPose(famPose(famOf(st.prevStyle), ph), p, k); }
+    if (st.ended && !st.react) p = lerpPose(p, MOVES.idleWave(ph), 0.8);
     if (st.react) {
       const t = (n - st.reactT0) / st.reactDur;
       if (t >= 1) st.react = null;
@@ -376,7 +490,9 @@
     p.turn += st.lx * 0.38;
     p.hy -= 0.02 * st.kick;
     p.srz += 0.035 * st.snare * st.snareSign;
+    p.srx += 0.012 * Math.sin(n * 2.1);   // 呼吸
     applyPose(p);
+    secondary(p, dt, n);
     hairSpring(p, dt);
     expressions(n, ctx);
     stageFx(dt, ctx);
@@ -387,7 +503,11 @@
     const every = RP.perf.p.glEvery;
     if (every > 1 && frame % every) return;
     root.updateMatrixWorld(true);
-    if (nodes.mic && nodes.mouthOpen) { nodes.mouthOpen.getWorldPosition(tmp.m); nodes.mic.lookAt(tmp.m.x - 0.02, tmp.m.y - 0.12, tmp.m.z + 0.3); }
+    if (nodes.mic && nodes.mouthOpen) {
+      nodes.mouthOpen.getWorldPosition(tmp.m); tmp.m.x -= 0.02; tmp.m.y -= 0.12; tmp.m.z += 0.3;
+      if (st.micOut > 0.01) { nodes.mic.getWorldPosition(tmp.pS); tmp.pS.x -= 1.2; tmp.pS.y += 1.6; tmp.pS.z += 2.4; tmp.m.lerp(tmp.pS, st.micOut); }
+      nodes.mic.lookAt(tmp.m.x, tmp.m.y, tmp.m.z);
+    }
     renderer.render(scene, camera);
   };
 })(window.RP = window.RP || {});

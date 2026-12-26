@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#110c22">
-<title>[你的名字] · UXR Rhythm Lab｜可以玩的用户研究作品集</title>
+<title>[你的名字] · UXR Rhythm Lab｜和阳呱呱一起开一场 100 秒的小演出</title>
 <meta name="description" content="一个可以玩的用户研究作品集：在音乐律动里完成双通道刺激任务，实时把认知负荷、心流、情绪唤醒/效价、预期违背转成可解释的研究指标，并自动生成被试行为画像与假设卡。">
 <!--
   ==================== 可替换信息（详细内容在 js/config.js） ====================
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/stage.css">
 <link rel="stylesheet" href="css/panels.css">
 </head>
-<body class="tier-high is-idle">
+<body class="tier-high is-idle view-play">
 
 <canvas id="bg" aria-hidden="true"></canvas>
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -28,23 +28,34 @@
 <header class="topbar">
   <div class="brand">
     <span class="logo" aria-hidden="true"></span>
-    <div><b id="brandName">[你的名字]</b><small>UXR Rhythm Lab · 可以玩的用研作品集</small></div>
+    <div><b id="brandName">[你的名字]</b><small>UXR Rhythm Lab · 一场可以玩的用研作品集</small></div>
   </div>
   <div class="session" data-explain="实验流程：6 段风格、约 100 秒。5 次风格切换随机分配“有 / 无过渡提示”（被试内平衡），用来检验“切换后失误”是不是提示缺失造成的。">
-    <span class="chip" id="chipMode">待机</span>
+    <span class="chip lab-only" id="chipMode">待机</span>
     <span class="chip strong" id="chipStyle">Lo-fi 夜读</span>
     <span class="chip mono" id="chipBpm">82 BPM</span>
     <div class="segbar" id="segBar" aria-label="实验进度"></div>
     <span class="chip mono" id="chipTime">0:00</span>
   </div>
   <nav class="actions">
-    <button class="btn ghost" id="btnGuide" type="button">⏱ 2 分钟导览<kbd>G</kbd></button>
-    <button class="btn ghost" id="btnDrawer" type="button">档案 · 项目 · 方法<kbd>P</kbd></button>
-    <button class="btn primary" id="btnReport" type="button">生成用研报告<kbd>R</kbd></button>
+    <button class="btn ghost" id="btnView" type="button" title="切换玩家视角 / 研究者视角">🔬 研究者视角<kbd>V</kbd></button>
+    <button class="btn ghost lab-only" id="btnGuide" type="button">⏱ 2 分钟导览<kbd>G</kbd></button>
+    <button class="btn ghost" id="btnDrawer" type="button">关于我 · 项目<kbd>P</kbd></button>
+    <button class="btn primary" id="btnReport" type="button">演出回顾<kbd>R</kbd></button>
     <button class="btn icon" id="btnMute" type="button" title="静音（M）" aria-label="静音">🔊</button>
     <button class="btn icon mono" id="btnTier" type="button" title="画质：自动（L 切换）">AUTO</button>
   </nav>
 </header>
+
+<!-- 玩家视角：只留下轻量的分数和三颗“宝石”；研究指标在研究者视角（V）里 -->
+<div class="playhud" id="playHud" aria-label="演出状态">
+  <div class="gems">
+    <div class="gem" style="--c:var(--flow)" title="心流：连贯地跟上节奏时会慢慢涨"><i id="pgFlowBar"></i><span>🌊 心流</span><b id="pgFlow">50</b></div>
+    <div class="gem" style="--c:var(--timing)" title="节奏：按得越准越高"><i id="pgTimingBar"></i><span>🎯 节奏</span><b id="pgTiming">—</b></div>
+    <div class="gem" style="--c:var(--insight)" title="灵感：回应观众应援、发现节奏规律时增加"><i id="pgInsightBar"></i><span>💡 灵感</span><b id="pgInsight">0</b></div>
+  </div>
+  <div class="score"><small>SCORE</small><b id="pScore">0</b><span id="pCombo"></span><em id="pHeart"></em></div>
+</div>
 
 <aside class="hud hud-left" id="hudLeft" aria-label="研究指标">
   <div class="gauges">
@@ -127,45 +138,52 @@
 </aside>
 
 <div id="promptCard" class="prompt" hidden>
-  <div class="pk"><span class="picon" id="pIcon">🌙</span><div><b id="pLabel">安抚</b><small id="pHint">按 Q 或 D+F 和弦</small></div></div>
+  <p class="pbadge">📣 观众应援</p>
+  <div class="pk"><span class="picon" id="pIcon">🌙</span><div><b id="pLabel">温柔</b><small id="pHint">按 Q 或 D+F 和弦</small></div></div>
   <div class="ptimer"><i id="pTimer"></i></div>
   <div class="pchips">
-    <button type="button" data-intent="soothe">🌙 安抚<kbd>Q</kbd></button>
-    <button type="button" data-intent="focus">🎯 聚焦<kbd>W</kbd></button>
-    <button type="button" data-intent="release">🔥 释放<kbd>E</kbd></button>
+    <button type="button" data-intent="soothe">🌙 温柔<kbd>Q</kbd></button>
+    <button type="button" data-intent="focus">🎯 专注<kbd>W</kbd></button>
+    <button type="button" data-intent="release">🔥 燃起<kbd>E</kbd></button>
   </div>
 </div>
-<div id="cue" class="cue" hidden><small>风格切换预告</small><b id="cueNum">4</b><span id="cueNext">→</span></div>
+<div id="cue" class="cue" hidden><small>下一首要来啦</small><b id="cueNum">4</b><span id="cueNext">→</span></div>
 <div id="banner" class="banner" hidden></div>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<div id="marker" class="marker" hidden>📍 已标记此刻</div>
+<div id="marker" class="marker" hidden>💗 心动时刻 +1</div>
 
 <div class="keyhint" id="keyhint">
-  <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 跟奏</span>
-  <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> 回应意图（或相邻两键和弦）</span>
-  <span><kbd>Space</kbd> 开始 / 标记“此刻有感觉”</span>
-  <span><kbd>1</kbd>–<kbd>4</kbd> 切风格（自由模式）</span>
+  <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 跟着节拍按</span>
+  <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> 回应观众应援</span>
+  <span><kbd>Space</kbd> 开始 / 💗 心动</span>
+  <span><kbd>V</kbd> 研究者视角</span>
   <span><kbd>H</kbd> 全部快捷键</span>
 </div>
 
 <section id="intro" class="intro" aria-label="开始">
   <div class="intro-card">
-    <p class="eyebrow">UX Research × Music × Play</p>
-    <h1><span id="introName">[你的名字]</span> 的用研作品集，<br>可以玩的那种。</h1>
-    <p class="lead" id="introTagline">把“玩家为什么这么做”变成可验证的假设。</p>
-    <p class="sub">在 100 秒的律动里，你一边跟着节奏按键，一边回应角色的情绪意图。系统会像研究员一样记录你的行为，最后生成一份<b>被试行为画像和假设卡</b>。</p>
+    <p class="eyebrow">🎤 Live · 100 秒小演出</p>
+    <h1>和阳呱呱一起，<br>开一场 100 秒的小演出</h1>
+    <p class="lead">从一首慢慢的晨光钢琴开始，再一路去霓虹街角、午夜公路，最后在星空下说晚安。</p>
+    <ul class="howto">
+      <li><b>跟着拍子按</b> <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd>，音符落到圈里就按，也可以点轨道</li>
+      <li><b>观众会举牌应援</b>，看牌子或听声音，按 <kbd>Q</kbd> 温柔 · <kbd>W</kbd> 专注 · <kbd>E</kbd> 燃起</li>
+      <li><b>喜欢某一刻</b>就按 <kbd>Space</kbd> 留个 💗；按错也没关系，不扣血，也不会失败</li>
+    </ul>
     <div class="intro-actions">
-      <button class="btn primary big" id="btnStart" type="button">▶ 开始 100 秒实验<kbd>Space</kbd></button>
-      <button class="btn ghost" id="btnDemo" type="button">🤖 看模拟被试演示<kbd>A</kbd></button>
-      <button class="btn ghost" id="btnFree" type="button">🎛 自由模式<kbd>0</kbd></button>
+      <button class="btn primary big" id="btnStart" type="button">▶ 开始演出<kbd>Space</kbd></button>
+      <button class="btn ghost" id="btnDemo" type="button">👀 先看她自己演一遍<kbd>A</kbd></button>
+      <button class="btn ghost" id="btnFree" type="button">🎛 自由点歌<kbd>0</kbd></button>
     </div>
+    <p class="intro-music" id="introMusic">🎧 点一下页面任何地方，就能先听听开场音乐</p>
     <div class="intro-foot">
-      <button class="link" id="btnIntroDrawer" type="button">只想看简历和项目 →<kbd>P</kbd></button>
+      <button class="link" id="btnIntroDrawer" type="button">关于我和我的用研项目 →<kbd>P</kbd></button>
       <span class="dot">·</span>
-      <button class="link" id="btnIntroGuide" type="button">招聘官 2 分钟读法<kbd>G</kbd></button>
+      <button class="link" id="btnIntroGuide" type="button">我是面试官：看研究设计<kbd>G</kbd></button>
       <span class="dot">·</span>
-      <span class="muted">🎧 建议戴耳机 · 键盘优先，也可以点轨道底部</span>
+      <span class="muted">建议戴耳机</span>
     </div>
+    <span id="introName" hidden>[你的名字]</span><span id="introTagline" hidden></span>
   </div>
 </section>
 
@@ -188,12 +206,12 @@
   <p class="drawer-foot">音乐不会停，边听边看 · <kbd>P</kbd> / <kbd>Esc</kbd> 收起</p>
 </aside>
 
-<div id="report" class="modal" hidden role="dialog" aria-modal="true" aria-label="本次试玩洞察摘要">
+<div id="report" class="modal" hidden role="dialog" aria-modal="true" aria-label="演出回顾与试玩洞察摘要">
   <div class="sheet report-sheet">
     <div class="sheet-head">
-      <div><p class="eyebrow">Session Insight Report</p><h2>本次试玩洞察摘要</h2><small id="repMeta"></small></div>
+      <div><p class="eyebrow">Encore · 演出回顾</p><h2>这 100 秒，你是这样的玩家</h2><small id="repMeta"></small></div>
       <div class="sheet-actions">
-        <button class="btn primary" id="btnCopy" type="button">复制摘要<kbd>C</kbd></button>
+        <button class="btn primary" id="btnCopy" type="button">复制洞察摘要<kbd>C</kbd></button>
         <button class="btn ghost" id="btnExportMd" type="button">导出 .md<kbd>E</kbd></button>
         <button class="btn ghost" id="btnExportJson" type="button">原始数据 .json</button>
         <button class="btn ghost" id="btnReplay" type="button">再来一局</button>
@@ -214,9 +232,9 @@
 <div id="guidePanel" class="guide-panel" hidden>
   <b>⏱ 招聘官 / 导师 2 分钟读法</b>
   <ol>
-    <li><b>0:00–1:00</b> 按 <kbd>Space</kbd> 玩一段，或按 <kbd>A</kbd> 看模拟被试，不用玩得好。</li>
-    <li><b>1:00–1:20</b> 把鼠标移到虚线框上，左侧每个指标都写了对应的心理学构念和算法。</li>
-    <li><b>1:20–1:40</b> 按 <kbd>R</kbd> 生成报告，看“被试画像 → 观察 → 假设 → 实验设计”。</li>
+    <li><b>0:00–1:00</b> 按 <kbd>Space</kbd> 玩一段，或按 <kbd>A</kbd> 看自动演示，不用玩得好。玩家看到的是一场演出，研究设计藏在后面。</li>
+    <li><b>1:00–1:20</b> 现在是研究者视角（<kbd>V</kbd> 切换）。把鼠标移到虚线框上，每个指标都写了对应的心理学构念和算法。</li>
+    <li><b>1:20–1:40</b> 按 <kbd>R</kbd> 打开演出回顾，展开“研究者视角”，看“画像 → 观察 → 假设 → 实验设计”。</li>
     <li><b>1:40–2:00</b> 按 <kbd>P</kbd> 看档案、两个用研项目和方法论。</li>
   </ol>
   <button class="btn ghost" id="btnGuideClose" type="button">知道了<kbd>G</kbd></button>

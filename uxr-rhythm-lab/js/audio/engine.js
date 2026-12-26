@@ -108,17 +108,48 @@
   };
   let padSide = 1;
   A.pad = function (t, notes, dur, v, type) {
-    const hq = RP.perf.tier !== 'low', f = filt('lowpass', type === 'warm' ? 950 : 2100, 0.6), e = G(0), p = panNode(0.3 * (padSide = -padSide));
-    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(v || 0.08, t + 0.28);
+    const soft = type === 'soft', hq = RP.perf.tier !== 'low', f = filt('lowpass', soft ? 760 : type === 'warm' ? 950 : 2100, 0.6), e = G(0), p = panNode(0.3 * (padSide = -padSide));
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(v || 0.08, t + (soft ? 0.9 : 0.28));
     e.gain.setValueAtTime(v || 0.08, t + Math.max(0.3, dur - 0.4)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.5);
     for (let i = 0; i < notes.length; i++) {
       const fr = U.mtof(notes[i]);
-      const o1 = osc('sawtooth', fr, t, t + dur + 0.6); o1.detune.value = -7; o1.connect(f);
-      if (hq) { const o2 = osc('sawtooth', fr, t, t + dur + 0.6); o2.detune.value = 8; o2.connect(f); }
+      const o1 = osc(soft ? 'triangle' : 'sawtooth', fr, t, t + dur + 0.6); o1.detune.value = -7; o1.connect(f);
+      if (hq) { const o2 = osc(soft ? 'sine' : 'sawtooth', soft ? fr * 2 : fr, t, t + dur + 0.6); o2.detune.value = 8; o2.connect(f); }
     }
     f.connect(e); e.connect(p); p.connect(A.padBus); e.connect(A.verbSend);
   };
+  // 电钢琴：正弦基音 + 二次泛音 + 短促的“叮”，听起来像 Rhodes，适合舒缓开场
+  A.keys = function (t, m, dur, v) {
+    const f = U.mtof(m), e = G(0), p = panNode(U.clamp((m - 72) / 24, -0.35, 0.35)), end = t + dur + 0.9;
+    const o1 = osc('sine', f, t, end), o2 = osc('triangle', f * 2, t, end), o3 = osc('sine', f * 4.02, t, t + 0.5);
+    const g2 = G(0.16), g3 = G(0); env(g3, t, 0.3, 0.002, 0.3);
+    o1.connect(e); o2.connect(g2); g2.connect(e); o3.connect(g3); g3.connect(e);
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(v || 0.1, t + 0.008);
+    e.gain.exponentialRampToValueAtTime((v || 0.1) * 0.4, t + 0.4); e.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.8);
+    e.connect(p); p.connect(A.music); e.connect(A.verbSend);
+  };
+  // 边击（rim）：比军鼓更轻
+  A.rim = function (t, v) {
+    const n = noise(t, 0.05), f = filt('bandpass', 2600, 4), e = G(0);
+    env(e, t, 0.32 * (v || 1), 0.001, 0.05); n.connect(f); f.connect(e); e.connect(A.drum);
+    const o = osc('triangle', 820, t, t + 0.04), e2 = G(0); env(e2, t, 0.12 * (v || 1), 0.001, 0.03); o.connect(e2); e2.connect(A.drum);
+  };
+  // 黑胶底噪：循环播放的稀疏噼啪声
+  let vinylSrc = null, vinylGain = null;
+  A.setVinyl = function (level, t) {
+    if (!ctx) return;
+    t = t || ctx.currentTime;
+    if (!vinylSrc && level > 0) {
+      const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.06 + (Math.random() < 0.0006 ? (Math.random() * 2 - 1) * 0.9 : 0);
+      vinylSrc = ctx.createBufferSource(); vinylSrc.buffer = b; vinylSrc.loop = true;
+      const hp = filt('highpass', 1400), lp = filt('lowpass', 7000); vinylGain = G(0);
+      vinylSrc.connect(hp); hp.connect(lp); lp.connect(vinylGain); vinylGain.connect(A.music); vinylSrc.start(t);
+    }
+    if (vinylGain) vinylGain.gain.setTargetAtTime(level || 0, t, 0.6);
+  };
   A.lead = function (t, m, dur, v, type) {
+    if (type === 'keys') return A.keys(t, m, dur, v);
     const o = osc(type || 'triangle', U.mtof(m), t, t + dur + 0.1), f = filt('lowpass', 3200, 1), e = G(0), p = panNode(0.12);
     env(e, t, v || 0.06, 0.006, dur); o.connect(f); f.connect(e); e.connect(p); p.connect(A.music); e.connect(A.verbSend);
   };

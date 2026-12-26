@@ -147,7 +147,11 @@ def reparent(o, p):
 # ================= STAGE =================
 STAGE_R, STAGE_H = 2.4, 0.36
 stage = empty("Stage")
-s = cylinder("Stage_Base", (0,0,STAGE_H/2), STAGE_R, STAGE_H, M['stage_side'], stage, verts=72); bevel(s, 0.05, 3)
+s = cylinder("Stage_Base", (0,0,STAGE_H/2), STAGE_R, STAGE_H, M['stage_side'], stage, verts=96); bevel(s, 0.05, 4)
+torus("Stage_Rim", (0,0,STAGE_H+0.012), STAGE_R-0.035, 0.022, M['cone_ring'], stage)
+for i in range(8):
+    a = math.pi + math.pi*(i+0.5)/8
+    star(f"Stage_Star_{i}", (2.02*math.cos(a), 2.02*math.sin(a), STAGE_H+0.03), 0.065, M['star'], (0,-0.02,1), stage, thick=0.01)
 cylinder("Stage_Top", (0,0,STAGE_H+0.006), STAGE_R-0.05, 0.02, M['stage_top'], stage, verts=72)
 cylinder("Stage_Spot", (0,-0.25,STAGE_H+0.016), 1.45, 0.02, M['stage_inner'], stage, verts=64, scale=(1,0.82,1))
 N_B = 36
@@ -161,7 +165,7 @@ def speaker(name, x, rotz):
     W, D, H = 0.62, 0.46, 1.0
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, H/2))
     box = bpy.context.active_object; box.scale = (W, D, H)
-    finish(box, name+"_Box", M['spk'], root); bevel(box, 0.07, 3)
+    finish(box, name+"_Box", M['spk'], root); bevel(box, 0.07, 5)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -D/2-0.005, H/2))
     fr = bpy.context.active_object; fr.scale = (W-0.1, 0.02, H-0.1)
     finish(fr, name+"_Front", M['spk_front'], root); bevel(fr, 0.04, 2)
@@ -179,7 +183,79 @@ def speaker(name, x, rotz):
 speaker("Speaker_L", -1.78, math.radians(-14))
 speaker("Speaker_R",  1.78, math.radians(14))
 
-# ================= GIRL (all coords in Girl-local space) =================
+# ================= GIRL v2 (refined; all coords in Girl-local space, -Y = front) =================
+M.update(dict(
+    iris=mat("Iris", "#6B4CC2", 0.35), irislow=mat("IrisLow", "#CDB6FF", 0.35), pupil=mat("Pupil", "#211538", 0.3),
+    hairhi=mat("HairHi", "#9475BF", 0.4), sole=mat("Sole", "#6A4DB4", 0.45), nose=mat("Nose", "#F3B3A4", 0.6),
+    trim=mat("Trim", "#8C6CD9", 0.5), lace=mat("Lace", "#FFFDFE", 0.65),
+))
+
+def catmull(pts, n):
+    P = [Vector(p) for p in pts]; P = [P[0] + (P[0]-P[1])] + P + [P[-1] + (P[-1]-P[-2])]
+    out = []; segs = len(P) - 3
+    for i in range(n):
+        u = i/(n-1)*segs; k = min(int(u), segs-1); t = u - k
+        p0, p1, p2, p3 = P[k], P[k+1], P[k+2], P[k+3]
+        out.append(0.5*((2*p1) + (-p0+p2)*t + (2*p0-5*p1+4*p2-p3)*t*t + (-p0+3*p1-3*p2+p3)*t*t*t))
+    return out
+
+def strand(name, pts, w0, m, parent, th=0.38, center=None, seg=8, samples=18, wfun=None, w1=0.004):
+    P = catmull(pts, samples)
+    me = bpy.data.meshes.new(name); bm = bmesh.new(); rings = []
+    for i, p in enumerate(P):
+        t = i/(samples-1)
+        T = (P[min(i+1, samples-1)] - P[max(i-1, 0)]).normalized()
+        c = center(p) if callable(center) else (Vector(center) if center is not None else p + Vector((0, 0, -1)))
+        N = (p - c); N = (N - T*N.dot(T))
+        if N.length < 1e-6: N = Vector((0, -1, 0)) - T*T.y
+        N.normalize(); B = T.cross(N).normalized()
+        w = wfun(t) if wfun else (w0*(1 - 0.94*t**1.5) + w1)
+        ring = []
+        for k in range(seg):
+            a = 2*math.pi*k/seg
+            ring.append(bm.verts.new(p + B*math.cos(a)*w + N*math.sin(a)*w*th))
+        rings.append(ring)
+    for i in range(len(rings)-1):
+        a, b = rings[i], rings[i+1]
+        for k in range(seg): bm.faces.new((a[k], a[(k+1) % seg], b[(k+1) % seg], b[k]))
+    for ring, p in ((rings[0], P[0]), (rings[-1], P[-1])):
+        cv = bm.verts.new(p)
+        for k in range(seg): bm.faces.new((ring[k], ring[(k+1) % seg], cv))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    o.data.materials.append(m)
+    for pg in me.polygons: pg.use_smooth = True
+    if parent is not None: o.parent = parent
+    return o
+
+def lathe(name, prof, m, parent=None, seg=64, sy=1.0, mod=None, loop=False, caps=True, cx=0.0, cy=0.0):
+    me = bpy.data.meshes.new(name); bm = bmesh.new(); rings = []; n = len(prof)
+    for i, (r, z) in enumerate(prof):
+        ring = []
+        for j in range(seg):
+            th = 2*math.pi*j/seg
+            f = mod(th, i/(n-1)) if mod else 1.0
+            ring.append(bm.verts.new((cx + r*f*math.cos(th), cy + r*f*math.sin(th)*sy, z)))
+        rings.append(ring)
+    pairs = [(i, i+1) for i in range(n-1)] + ([(n-1, 0)] if loop else [])
+    for ia, ib in pairs:
+        a, b = rings[ia], rings[ib]
+        for j in range(seg): bm.faces.new((a[j], a[(j+1) % seg], b[(j+1) % seg], b[j]))
+    if caps and not loop:
+        for idx in (0, n-1):
+            r, z = prof[idx]
+            if r > 1e-4:
+                cv = bm.verts.new((cx, cy, z)); ring = rings[idx]
+                for j in range(seg): bm.faces.new((ring[j], ring[(j+1) % seg], cv))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    o.data.materials.append(m)
+    for pg in me.polygons: pg.use_smooth = True
+    if parent is not None: o.parent = parent
+    return o
+
 G = empty("Girl", (0, -0.2, TOP)); G.scale = (1.38, 1.38, 1.38)
 HC = Vector((0, 0, 1.55)); HA, HB, HCZ = 0.43, 0.40, 0.40
 
@@ -195,61 +271,84 @@ def on_head(name, x, z, scale, m, off=0.0, parent=None):
     return sphere(name, p, scale, m, parent or G, rot=n.to_track_quat('-Y', 'Z'))
 
 JP = {}
-# ---- legs: hip -> knee -> foot (straight rest pose, hidden top inside skirt) ----
+# ---- legs: hip -> knee -> foot ----
 for sx, tag in ((-1, 'R'), (1, 'L')):
     x = 0.12*sx
     hip, knee, foot = Vector((x,0,0.62)), Vector((x,0,0.36)), Vector((x,0,0.10))
     JP['Leg_'+tag], JP['Knee_'+tag], JP['Foot_'+tag] = hip, knee, foot
-    between(f"Thigh_{tag}", hip, knee, 0.057, M['skin'], G)
-    sphere(f"KneeBall_{tag}", knee, (0.056,)*3, M['skin'], G)
-    between(f"Shin_{tag}", knee, (x,0,0.24), 0.053, M['skin'], G)
-    between(f"Sock_{tag}", (x,0,0.245), (x,0,0.09), 0.061, M['white'], G)
-    torus(f"SockCuff_{tag}", (x,0,0.25), 0.061, 0.021, M['white'], G)
-    sphere(f"Shoe_{tag}", (x, -0.05, 0.07), (0.105, 0.16, 0.075), M['shoe'], G)
-sphere("Bloomers", (0,0,0.63), (0.205,0.175,0.13), M['white'], G)
+    between(f"Thigh_{tag}", hip, knee, 0.058, M['skin'], G, r2=0.05)
+    sphere(f"KneeBall_{tag}", knee, (0.05,)*3, M['skin'], G)
+    between(f"Shin_{tag}", knee, (x,0,0.3), 0.05, M['skin'], G, r2=0.048)
+    between(f"Sock_{tag}", (x,0,0.335), (x,0,0.085), 0.053, M['white'], G, r2=0.045)
+    torus(f"SockFrill_{tag}", (x,0,0.335), 0.056, 0.017, M['lace'], G)
+    sh = sphere(f"Shoe_{tag}", (x, -0.035, 0.068), (0.074, 0.118, 0.056), M['shoe'], G, seg=32, ring=16)
+    for v in sh.data.vertices:
+        if v.co.z < -0.35: v.co.z = -0.35 - (v.co.z + 0.35)*0.15
+    cylinder(f"ShoeSole_{tag}", (x, -0.035, 0.026), 1.0, 0.018, M['sole'], G, verts=32, scale=(0.078, 0.122, 1))
+    torus(f"ShoeStrap_{tag}", (x, -0.03, 0.098), 0.052, 0.011, M['shoe'], G, scale=(1, 1.15, 1), rot=Quaternion((1,0,0), -0.35))
+    sphere(f"ShoeBuckle_{tag}", (x + sx*0.054, -0.045, 0.092), (0.014, 0.009, 0.014), M['star'], G, seg=12, ring=8)
+sphere("Bloomers", (0,0,0.63), (0.2,0.17,0.13), M['lace'], G)
 
-# ---- skirt ----
-bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=0.52, radius2=0.2, depth=0.4, location=(0,0,0.68))
-sk = bpy.context.active_object
-for v in sk.data.vertices:
-    th = math.atan2(v.co.y, v.co.x); k = (0.2 - v.co.z)/0.4
-    f = 1 + 0.06*k*math.cos(12*th)
-    v.co.x *= f; v.co.y *= f
-finish(sk, "Skirt", M['dress'], G, ang=60)
-N_R = 22
-for i in range(N_R):
-    a = i/N_R*2*math.pi
-    sphere(f"Ruffle_{i:02d}", (0.5*math.cos(a), 0.5*math.sin(a), 0.48), (0.085,0.085,0.055), M['white'], G, seg=14, ring=8)
-torus("RuffleBand", (0,0,0.49), 0.5, 0.045, M['white'], G, scale=(1,1,0.8))
-torus("Waistband", (0,0,0.875), 0.2, 0.035, M['band'], G)
-bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=0.215, radius2=0.155, depth=0.26, location=(0,0,0.99))
-finish(bpy.context.active_object, "Bodice", M['dress'], G, ang=60)
-sphere("Chest", (0,0,1.09), (0.16,0.14,0.07), M['dress'], G)
-for sx, tag in ((-1,'R'), (1,'L')):
-    q = Vector((sx*0.35, -1, 0.9)).normalized().to_track_quat('-Y', 'Z')
-    sphere(f"Collar_{tag}", (sx*0.065, -0.11, 1.1), (0.085, 0.03, 0.055), M['white'], G, rot=q)
-star("ChestStar", (0, -0.2, 1.0), 0.06, M['star'], (0,-1,0.15), G)
-between("Neck", (0,0,1.06), (0,0,1.22), 0.065, M['skin'], G)
+# ---- skirt (pleated bell) + petticoat lace + hem trim ----
+lathe("Skirt", [(0.205,0.885),(0.235,0.85),(0.3,0.765),(0.385,0.665),(0.465,0.575),(0.515,0.51),(0.525,0.492)], M['dress'], G,
+      seg=96, sy=0.9, mod=lambda th, t: 1 + 0.045*t*math.cos(16*th))
+torus("HemTrim", (0,0,0.502), 0.523, 0.013, M['trim'], G, scale=(1,0.9,1))
+lathe("Petticoat", [(0.47,0.53),(0.53,0.47),(0.545,0.445),(0.5,0.44),(0.42,0.47)], M['lace'], G,
+      seg=120, sy=0.9, loop=True, mod=lambda th, t: 1 + 0.045*abs(math.cos(11*th))*min(1, t*1.6))
+torus("Waistband", (0,0,0.875), 0.205, 0.03, M['band'], G, scale=(1,0.86,1))
+wb = empty("WaistBow", (0, 0.19, 0.88), 0, G)
+for sx in (-1, 1):
+    sphere(f"WaistBowLoop_{'A' if sx<0 else 'B'}", (sx*0.07, 0.0, 0.0), (0.07,0.03,0.05), M['bow'], wb, rot=Quaternion((0,1,0), sx*0.3))
+    strand(f"WaistBowTail_{'A' if sx<0 else 'B'}", [(sx*0.02,0.01,-0.01),(sx*0.05,0.03,-0.12),(sx*0.075,0.04,-0.22)], 0.028, M['bow'], wb, th=0.25, center=lambda p: Vector((p.x, p.y-1, p.z)), w1=0.012, wfun=lambda t: 0.028 - 0.006*t)
+sphere("WaistBowKnot", (0, 0.005, 0), (0.03,0.028,0.03), M['bowknot'], wb)
+
+# ---- bodice, collar, chest bow ----
+lathe("Bodice", [(0.07,1.17),(0.13,1.145),(0.18,1.105),(0.19,1.05),(0.175,0.98),(0.17,0.92),(0.205,0.87)], M['dress'], G, seg=64, sy=0.84)
+lathe("Collar", [(0.075,1.172),(0.17,1.14),(0.255,1.075),(0.27,1.052),(0.255,1.045),(0.16,1.115),(0.07,1.155)], M['white'], G,
+      seg=72, sy=0.86, loop=True, mod=lambda th, t: 1 - 0.22*max(0.0, -math.sin(th))**6)
+torus("CollarTrim", (0,0,1.058), 0.262, 0.009, M['trim'], G, scale=(1,0.86,1))
+between("Neck", (0,0,1.08), (0,0,1.24), 0.058, M['skin'], G)
+cb = empty("ChestBow", (0, -0.2, 1.085), 0, G)
+for sx, tg in ((-1,'A'), (1,'B')):
+    sphere(f"ChestBowLoop_{tg}", (sx*0.068, 0, 0.008), (0.07,0.032,0.05), M['bow'], cb, rot=Quaternion((0,1,0), sx*0.4))
+    strand(f"ChestBowTail_{tg}", [(sx*0.012,-0.005,-0.01),(sx*0.04,-0.01,-0.07),(sx*0.06,-0.004,-0.13)], 0.024, M['bow'], cb, th=0.3,
+           center=lambda p: Vector((p.x, p.y+1, p.z)), wfun=lambda t: 0.024 - 0.004*t)
+sphere("ChestBowKnot", (0, -0.012, 0.004), (0.032,0.028,0.032), M['bowknot'], cb)
+star("ChestStar", (0, -0.045, 0.006), 0.034, M['star'], (0,-1,0.1), cb, thick=0.012)
 
 # ---- arms: open A-pose rest, shoulder -> elbow -> wrist ----
 ARM = math.radians(28)
 for sx, tag in ((-1,'R'), (1,'L')):
     sh = Vector((sx*0.2, 0, 1.02)); d = Vector((sx*math.sin(ARM), 0, -math.cos(ARM)))
-    el = sh + d*0.27; wr = el + d*0.25; hc = wr + d*0.045
+    el = sh + d*0.27; wr = el + d*0.25
     JP['Shoulder_'+tag], JP['Elbow_'+tag], JP['Hand_'+tag] = sh, el, wr
-    sphere(f"Sleeve_{tag}", (sx*0.2,0,1.03), (0.105,0.1,0.095), M['sleeve'], G)
-    between(f"UpperArm_{tag}", sh, el, 0.054, M['skin'], G)
-    sphere(f"Elbow_{tag}", el, (0.055,)*3, M['skin'], G)
-    between(f"ForeArm_{tag}", el, wr, 0.052, M['skin'], G)
-    sphere(f"Hand_{tag}", hc, (0.066,0.062,0.07), M['skin'], G)
+    sl = sphere(f"Sleeve_{tag}", sh + d*0.025 + Vector((0,0,0.012)), (0.112,0.104,0.1), M['sleeve'], G, seg=48, ring=20)
+    for v in sl.data.vertices:
+        a = math.atan2(v.co.y, v.co.x); f = 1 + 0.06*math.cos(10*a)*max(0.0, 1 - abs(v.co.z))
+        v.co.x *= f; v.co.y *= f
+    torus(f"SleeveCuff_{tag}", sh + d*0.1, 0.056, 0.016, M['lace'], G, rot=d.to_track_quat('Z','Y'))
+    between(f"UpperArm_{tag}", sh, el, 0.05, M['skin'], G, r2=0.044)
+    sphere(f"Elbow_{tag}", el, (0.044,)*3, M['skin'], G)
+    between(f"ForeArm_{tag}", el, wr, 0.044, M['skin'], G, r2=0.036)
+    q = d.to_track_quat('Z', 'Y')
+    sphere(f"Hand_{tag}", wr + d*0.04, (0.044,0.032,0.05), M['skin'], G, rot=q)
+    sphere(f"HandFingers_{tag}", wr + d*0.082 + Vector((0,0.004,0)), (0.041,0.03,0.04), M['skin'], G, rot=q)
+    sphere(f"HandThumb_{tag}", wr + d*0.045 + Vector((sx*-0.012,-0.03,0)), (0.017,0.017,0.03), M['skin'], G, rot=Quaternion((0,1,0), sx*-0.5)@q)
     if tag == 'R':
-        mic = empty("Mic", hc, 0, G)   # mic points along -Y (= +Z in glTF), web aims it at the mouth
-        between("MicGrip", (0,0.05,0), (0,-0.2,0), 0.026, M['micgrip'], mic, r2=0.036)
-        sphere("MicHead", (0,-0.27,0), (0.076,)*3, M['mic'], mic)
-        torus("MicRing", (0,-0.215,0), 0.048, 0.012, M['micgrip'], mic, rot=Vector((0,-1,0)).to_track_quat('Z','Y'))
+        mic = empty("Mic", wr + d*0.06, 0, G)   # mic points along -Y (= +Z in glTF), web aims it at the mouth
+        between("MicGrip", (0,0.06,0), (0,-0.19,0), 0.022, M['micgrip'], mic, r2=0.032)
+        torus("MicBand", (0,-0.19,0), 0.036, 0.01, M['star'], mic, rot=Vector((0,-1,0)).to_track_quat('Z','Y'))
+        sphere("MicHead", (0,-0.255,0), (0.07,)*3, M['mic'], mic, seg=32, ring=16)
+        for k, yy in enumerate((-0.225, -0.255, -0.285)):
+            rr = math.sqrt(max(0.0, 0.0715**2 - (yy+0.255)**2))
+            torus(f"MicGrille_{k}", (0,yy,0), rr, 0.004, M['micgrip'], mic, rot=Vector((0,-1,0)).to_track_quat('Z','Y'))
 
-# ---- head ----
-sphere("Head", HC, (HA, HB, HCZ), M['skin'], G, seg=40, ring=20)
+# ---- head (slightly tapered chin) ----
+hd = sphere("Head", HC, (HA, HB, HCZ), M['skin'], G, seg=56, ring=28)
+for v in hd.data.vertices:
+    if v.co.z < 0:
+        k = v.co.z**2; v.co.x *= 1 - 0.1*k; v.co.y *= 1 - 0.05*k
+on_head("Nose", 0.0, 1.462, (0.011, 0.007, 0.008), M['nose'], 0.001)
 
 def eye_pts(cx, cz, shape, side):
     pts = []
@@ -260,9 +359,9 @@ def eye_pts(cx, cz, shape, side):
         return pts
     for i in range(11):
         t = -1 + 2*i/10
-        x = cx + 0.072*t
-        if shape == 'soft':  z = cz - 0.028*(1 - t*t)          # U  relaxed closed
-        else:                z = cz - 0.022 + 0.034*(1 - t*t)  # ^  happy closed
+        x = cx + 0.07*t
+        if shape == 'soft':  z = cz - 0.026*(1 - t*t)
+        else:                z = cz - 0.022 + 0.036*(1 - t*t)
         pts.append(head_surf(x, z, 0.005)[0])
     return pts
 
@@ -270,54 +369,104 @@ expr = {}
 for name in ("Expr_Soft", "Expr_Happy", "Expr_Dizzy", "Expr_Open", "Expr_Star"):
     expr[name] = empty(name, (0,0,0), 0, G)
 for sx, tag in ((-1,'R'), (1,'L')):
-    cx, cz = 0.165*sx, 1.53
+    cx, cz = 0.163*sx, 1.528
     tube(f"EyeSoft_{tag}", eye_pts(cx, cz, 'soft', sx), 0.011, M['line'], expr["Expr_Soft"])
     tube(f"EyeHappy_{tag}", eye_pts(cx, cz, 'happy', sx), 0.012, M['line'], expr["Expr_Happy"])
     tube(f"EyeDizzy_{tag}", eye_pts(cx, cz, 'dizzy', sx), 0.011, M['line'], expr["Expr_Dizzy"])
-    on_head(f"EyeOpen_{tag}", cx, 1.535, (0.052, 0.02, 0.074), M['line'], 0.0, expr["Expr_Open"])
-    on_head(f"EyeHi_{tag}", cx - 0.016, 1.565, (0.019, 0.008, 0.019), M['eyehi'], 0.016, expr["Expr_Open"])
-    on_head(f"EyeHi2_{tag}", cx + 0.018, 1.51, (0.009, 0.005, 0.009), M['eyehi'], 0.016, expr["Expr_Open"])
-    p, n = head_surf(cx, 1.535, 0.012)
+    # open eye: dark rim -> iris -> lower glow -> pupil -> highlights; iris group can be shifted for eye-look
+    og = empty(f"EyeOpenG_{tag}", (0,0,0), 0, expr["Expr_Open"])
+    on_head(f"EyeRim_{tag}", cx, cz, (0.058, 0.02, 0.08), M['line'], 0.0, og)
+    ip, _ = head_surf(cx, cz, 0.0)
+    ig = empty(f"Iris_{tag}", ip, 0, og)
+    parts = [
+        on_head(f"EyeIris_{tag}", cx, cz - 0.004, (0.047, 0.018, 0.067), M['iris'], 0.004),
+        on_head(f"EyeIrisLow_{tag}", cx, cz - 0.036, (0.036, 0.01, 0.026), M['irislow'], 0.008),
+        on_head(f"EyePupil_{tag}", cx, cz + 0.004, (0.024, 0.01, 0.034), M['pupil'], 0.009),
+        on_head(f"EyeHi_{tag}", cx - 0.014*sx - 0.006, cz + 0.032, (0.02, 0.008, 0.023), M['eyehi'], 0.016),
+        on_head(f"EyeHi2_{tag}", cx + 0.016*sx, cz - 0.022, (0.009, 0.005, 0.009), M['eyehi'], 0.016),
+    ]
+    for o in parts: reparent(o, ig)
+    lash = []
+    for i in range(10):
+        a = math.radians(165 - 150*i/9)
+        x = cx - sx*0.064*math.cos(a); z = cz + 0.074*math.sin(a) + 0.004
+        lash.append(head_surf(x, z, 0.008)[0])
+    lash.append(head_surf(cx + sx*0.082, cz + 0.04, 0.008)[0])
+    tube(f"EyeLash_{tag}", lash, 0.011, M['line'], og)
+    p, n = head_surf(cx, cz, 0.012)
     star(f"EyeStar_{tag}", p, 0.062, M['star'], n, expr["Expr_Star"], thick=0.012)
 
 brows = empty("Brows", (0,0,0), 0, G)
 for sx, tag in ((-1,'R'), (1,'L')):
-    cx = 0.17*sx
-    pts = [head_surf(cx + 0.055*t, 1.645 + 0.012*(1-t*t) - 0.01*t*sx, 0.006)[0] for t in [-1 + 2*i/6 for i in range(7)]]
-    tube(f"Brow_{tag}", pts, 0.008, M['hair'], brows)
+    cx = 0.165*sx
+    pts = [head_surf(cx + 0.05*t, 1.652 + 0.01*(1-t*t) - 0.008*t*sx, 0.007)[0] for t in [-1 + 2*i/6 for i in range(7)]]
+    tube(f"Brow_{tag}", pts, 0.0075, M['hair'], brows)
 
 mo_p, _ = head_surf(0.0, 1.405, 0.0)
 mouth_open = empty("Mouth_Open", mo_p, 0, G)
-mo = on_head("MouthShape", 0.0, 1.405, (0.068, 0.02, 0.055), M['mouth'], -0.006)
-tg = on_head("Tongue", 0.0, 1.38, (0.042, 0.014, 0.022), M['tongue'], 0.006)
+mo = on_head("MouthShape", 0.0, 1.405, (0.056, 0.02, 0.046), M['mouth'], -0.006)
+tg = on_head("Tongue", 0.0, 1.384, (0.034, 0.012, 0.018), M['tongue'], 0.006)
 reparent(mo, mouth_open); reparent(tg, mouth_open)
 smile = empty("Mouth_Smile", (0,0,0), 0, G)
-tube("SmileLine", [head_surf(0.055*t, 1.42 - 0.024*(1-t*t), 0.005)[0] for t in [-1 + 2*i/8 for i in range(9)]], 0.009, M['line'], smile)
-on_head("Blush_R", -0.27, 1.44, (0.062, 0.012, 0.036), M['blush'], 0.0)
-on_head("Blush_L", 0.27, 1.44, (0.062, 0.012, 0.036), M['blush'], 0.0)
+tube("SmileLine", [head_surf(0.042*t, 1.418 - 0.02*(1-t*t), 0.005)[0] for t in [-1 + 2*i/8 for i in range(9)]], 0.008, M['line'], smile)
+on_head("Blush_R", -0.255, 1.445, (0.06, 0.012, 0.032), M['blush'], 0.004)
+on_head("Blush_L", 0.255, 1.445, (0.06, 0.012, 0.032), M['blush'], 0.004)
 
-# ---- hair ----
-sphere("Hair_Cap", (0, 0.12, 1.62), (0.47, 0.43, 0.45), M['hair'], G, seg=40, ring=20)
-for i, x in enumerate((-0.34, -0.24, -0.13, -0.04, 0.05, 0.15, 0.25, 0.35)):
-    z = 1.76 - 0.08*abs(x)
-    on_head(f"Bang_{i}", x, z, (0.085, 0.045, 0.16 - 0.1*abs(x)), M['hair'], -0.004)
-sphere("Hair_Back", (0, 0.3, 1.12), (0.56, 0.2, 0.72), M['hair'], G, seg=32, ring=16)
+# ---- hair: cap + tapered strands ----
+HS_C = Vector((0, 0.03, 1.585)); HS_R = Vector((0.475, 0.455, 0.47))
+def shell(u, v, off=0.0):
+    return Vector((HS_C.x + (HS_R.x+off)*math.cos(v)*math.sin(u), HS_C.y - (HS_R.y+off)*math.cos(v)*math.cos(u), HS_C.z + (HS_R.z+off)*math.sin(v)))
+HEADC = lambda p: HS_C
+sphere("Hair_Cap", (0, 0.1, 1.63), (0.478, 0.44, 0.458), M['hair'], G, seg=48, ring=24)
+NB = 9
+for i in range(NB):
+    u = -0.98 + 1.96*i/(NB-1)
+    ve = [0.24, 0.3, 0.2, 0.28, 0.22, 0.28, 0.2, 0.3, 0.24][i]
+    path = [shell(u*0.55, 1.25, -0.02), shell(u*0.8, 0.95, 0.0), shell(u, 0.62, 0.006), shell(u*0.97, 0.4, 0.004), shell(u*0.9, ve, -0.012)]
+    strand(f"Bang_{i}", path, 0.078, M['hair'], G, th=0.36, center=HEADC, samples=16)
 for sx, tag in ((-1,'R'), (1,'L')):
-    sphere(f"Hair_Side_{tag}", (sx*0.43, 0.08, 1.25), (0.15, 0.15, 0.46), M['hair'], G, rot=Quaternion((0,1,0), sx*-0.18))
-    sphere(f"Hair_Tip_{tag}", (sx*0.56, 0.16, 0.72), (0.15, 0.13, 0.27), M['hair'], G, rot=Quaternion((0,1,0), sx*-0.35))
-HAIR_C, HAIR_R = Vector((0, 0.12, 1.62)), Vector((0.47, 0.43, 0.45))
+    for k, (uu, zend, w) in enumerate(((1.2, 1.06, 0.07), (1.42, 1.12, 0.075))):
+        u = sx*uu
+        p3 = shell(u, -0.3, 0.025)
+        path = [shell(u*0.85, 0.95, 0.0), shell(u, 0.45, 0.012), shell(u, 0.0, 0.02), p3,
+                Vector((p3.x*1.02, p3.y - 0.02, 1.26)), Vector((p3.x*0.97, p3.y - 0.045, zend + 0.06)), Vector((p3.x*0.86, p3.y - 0.07, zend))]
+        strand(f"SideLock_{tag}{k}", path, w, M['hair'], G, th=0.4, center=lambda p: Vector((0, 0.03, min(p.z, 1.585))), samples=22)
+# hair shine ("angel ring") segments
+for k, (ua, ub) in enumerate(((-1.25, -0.52), (-0.34, 0.34), (0.52, 1.25))):
+    path = [shell(ua + (ub-ua)*j/4, 0.74 - 0.04*math.sin(math.pi*j/4), 0.034) for j in range(5)]
+    strand(f"HairHi_{k}", path, 0.016, M['hairhi'], G, th=0.3, center=HEADC, samples=12, wfun=lambda t: 0.016*math.sin(math.pi*min(1, max(0.08, t))))
+# back long hair (rides on HairBack joint)
+sphere("Hair_Back", (0, 0.24, 1.2), (0.42, 0.17, 0.5), M['hair'], G, seg=32, ring=16)
+NBK = 11
+for i in range(NBK):
+    u = 1.72 + (2*math.pi - 3.44)*i/(NBK-1)
+    su, cu = math.sin(u), -math.cos(u)
+    rad = lambda r, z, dy=0.0: Vector((r*su, 0.03 + r*cu*0.95 + dy, z))
+    curl = 0.06 if i % 2 else 0.03
+    path = [shell(u, 1.0, -0.01), shell(u, 0.45, 0.012), shell(u, -0.15, 0.03),
+            rad(0.45, 1.3, 0.02), rad(0.47, 1.06, 0.04), rad(0.5, 0.86, 0.05), rad(0.53 + curl, 0.74, 0.04), rad(0.5 + curl, 0.68, 0.02)]
+    strand(f"BackStrand_{i:02d}", path, 0.105, M['hair'], G, th=0.42, center=lambda p: Vector((0, 0.06, p.z)), samples=24)
+# ahoge (own joint, springy)
+strand("Ahoge", [(0.0,0.02,2.02),(0.01,-0.03,2.13),(0.06,-0.09,2.19),(0.12,-0.09,2.15)], 0.03, M['hair'], G, th=0.45,
+       center=lambda p: Vector((p.x, p.y + 0.3, p.z - 0.2)), samples=14)
+
+HAIR_C, HAIR_R = Vector((0, 0.1, 1.63)), Vector((0.478, 0.44, 0.458))
 def hair_surf(x, z, off=0.0):
     v = 1 - (x/HAIR_R.x)**2 - ((z-HAIR_C.z)/HAIR_R.z)**2
     y = HAIR_C.y - HAIR_R.y*math.sqrt(max(v, 0.0))
     n = Vector((x/HAIR_R.x**2, (y-HAIR_C.y)/HAIR_R.y**2, (z-HAIR_C.z)/HAIR_R.z**2)).normalized()
     return Vector((x, y, z)) + n*off, n
-bow = empty("Bow", hair_surf(-0.3, 1.9, 0.045)[0], 0, G)
+bow = empty("Bow", hair_surf(-0.32, 1.9, 0.06)[0], 0, G)
 bow.rotation_euler = (math.radians(-15), math.radians(-25), math.radians(10))
 for sx, tag in ((-1,'A'), (1,'B')):
-    sphere(f"Bow_Loop_{tag}", (sx*0.1, 0, 0), (0.1, 0.05, 0.075), M['bow'], bow, rot=Quaternion((0,1,0), sx*0.35))
-sphere("Bow_Knot", (0, -0.02, 0), (0.05, 0.045, 0.05), M['bowknot'], bow)
-p, n = hair_surf(0.32, 1.82, 0.025)
-star("HairStar", p, 0.08, M['star'], n, G)
+    bl = sphere(f"Bow_Loop_{tag}", (sx*0.1, 0, 0), (0.1, 0.05, 0.075), M['bow'], bow, rot=Quaternion((0,1,0), sx*0.35), seg=32, ring=16)
+    for v in bl.data.vertices:
+        if v.co.x*sx < 0: v.co.z *= 0.6 + 0.4*(1 + v.co.x*sx)
+    strand(f"Bow_Tail_{tag}", [(sx*0.02,0.0,-0.02),(sx*0.05,0.01,-0.09),(sx*0.08,0.02,-0.15)], 0.026, M['bow'], bow, th=0.3,
+           center=lambda p: Vector((p.x, p.y+1, p.z)), wfun=lambda t: 0.026 - 0.006*t)
+sphere("Bow_Knot", (0, -0.02, 0), (0.045, 0.04, 0.045), M['bowknot'], bow)
+p = shell(0.66, 0.6, 0.06); n = (p - HS_C).normalized()
+star("HairStar", p, 0.085, M['star'], n, G, thick=0.03)
 
 # ================= JOINTS (rig) =================
 J = {}
@@ -327,9 +476,11 @@ def joint(name, pos, parent=None):
     else:              o = empty("J_"+name, pos - JP[parent], 0, J[parent])
     J[name] = o; JP[name] = pos
 joint('Hips', (0,0,0.80))
+joint('Skirt', (0,0,0.86), 'Hips')
 joint('Spine', (0,0,0.88), 'Hips')
 joint('Head', (0,0,1.16), 'Spine')
 joint('HairBack', (0,0.1,1.5), 'Head')
+joint('Ahoge', (0,0.02,2.02), 'Head')
 for tag in ('R','L'):
     sh, el, wr = JP['Shoulder_'+tag], JP['Elbow_'+tag], JP['Hand_'+tag]
     hip, knee, foot = JP['Leg_'+tag], JP['Knee_'+tag], JP['Foot_'+tag]
@@ -337,18 +488,21 @@ for tag in ('R','L'):
     joint('Leg_'+tag, hip, 'Hips'); joint('Knee_'+tag, knee, 'Leg_'+tag); joint('Foot_'+tag, foot, 'Knee_'+tag)
 
 ASSIGN = {
-  'Hips': ['Skirt','RuffleBand','Waistband','Bloomers'] + [f'Ruffle_{i:02d}' for i in range(N_R)],
-  'Spine': ['Bodice','Chest','Collar_R','Collar_L','ChestStar','Neck'],
-  'Head': ['Head','Mouth_Open','Mouth_Smile','Blush_R','Blush_L','Hair_Cap','HairStar','Bow','Brows'] + list(expr.keys()) + [f'Bang_{i}' for i in range(8)],
-  'HairBack': ['Hair_Back','Hair_Side_R','Hair_Side_L','Hair_Tip_R','Hair_Tip_L'],
+  'Hips': ['Waistband','Bloomers','WaistBow'],
+  'Skirt': ['Skirt','HemTrim','Petticoat'],
+  'Spine': ['Bodice','Collar','CollarTrim','ChestBow','Neck'],
+  'Head': ['Head','Nose','Mouth_Open','Mouth_Smile','Blush_R','Blush_L','Hair_Cap','HairStar','Bow','Brows'] + list(expr.keys())
+          + [f'Bang_{i}' for i in range(NB)] + [f'SideLock_{t}{k}' for t in 'RL' for k in range(2)] + [f'HairHi_{k}' for k in range(3)],
+  'HairBack': ['Hair_Back'] + [f'BackStrand_{i:02d}' for i in range(NBK)],
+  'Ahoge': ['Ahoge'],
 }
 for tag in ('R','L'):
-    ASSIGN['Shoulder_'+tag] = ['Sleeve_'+tag, 'UpperArm_'+tag]
+    ASSIGN['Shoulder_'+tag] = ['Sleeve_'+tag, 'SleeveCuff_'+tag, 'UpperArm_'+tag]
     ASSIGN['Elbow_'+tag] = ['Elbow_'+tag, 'ForeArm_'+tag]
-    ASSIGN['Hand_'+tag] = ['Hand_'+tag] + (['Mic'] if tag == 'R' else [])
+    ASSIGN['Hand_'+tag] = ['Hand_'+tag, 'HandFingers_'+tag, 'HandThumb_'+tag] + (['Mic'] if tag == 'R' else [])
     ASSIGN['Leg_'+tag] = ['Thigh_'+tag]
-    ASSIGN['Knee_'+tag] = ['KneeBall_'+tag, 'Shin_'+tag, 'Sock_'+tag, 'SockCuff_'+tag]
-    ASSIGN['Foot_'+tag] = ['Shoe_'+tag]
+    ASSIGN['Knee_'+tag] = ['KneeBall_'+tag, 'Shin_'+tag, 'Sock_'+tag, 'SockFrill_'+tag]
+    ASSIGN['Foot_'+tag] = ['Shoe_'+tag, 'ShoeSole_'+tag, 'ShoeStrap_'+tag, 'ShoeBuckle_'+tag]
 for jn, names in ASSIGN.items():
     for nm in names:
         reparent(bpy.data.objects[nm], J[jn])
@@ -381,6 +535,10 @@ try:
     scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - Punchy'; scene.view_settings.exposure = 0.55
 except Exception: pass
 scene.render.filepath = os.path.join(TOOLS, "rig_rest_test.png")
+bpy.ops.render.render(write_still=True)
+cam.location = (0.0, -6.2, 3.35); cam.rotation_quaternion = (Vector((0,0,2.45)) - Vector(cam.location)).to_track_quat('-Z','Y')
+cd.lens = 85
+scene.render.filepath = os.path.join(TOOLS, "rig_face_test.png")
 bpy.ops.render.render(write_still=True)
 for o in scene.objects: o.hide_render = False
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TOOLS, "yangguagua_rig.blend"))
