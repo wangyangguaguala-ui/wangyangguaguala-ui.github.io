@@ -13,7 +13,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;font-size:14px;line-height:1.5}
 #bg,#gl,#fx{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #bg{z-index:0}
-#gl{z-index:1;pointer-events:none;opacity:0;transition:opacity .8s ease}
+#gl{z-index:1;pointer-events:none;opacity:0}
 body.gl-ready #gl{opacity:1}
 #fx{z-index:2;touch-action:none;cursor:grab}
 #fx.dragging{cursor:grabbing}

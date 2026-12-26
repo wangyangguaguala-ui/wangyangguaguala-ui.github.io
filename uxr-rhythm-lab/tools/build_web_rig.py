@@ -2,7 +2,7 @@
 import bpy, bmesh, math, os
 from mathutils import Vector, Quaternion, Matrix
 
-PROJ = "/Users/philwang/WorkBuddy/2026-12-25-23-51-57/uxr-rhythm-lab"
+PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(PROJ, "assets"); TOOLS = os.path.join(PROJ, "tools")
 os.makedirs(ASSETS, exist_ok=True); os.makedirs(TOOLS, exist_ok=True)
 
@@ -29,20 +29,20 @@ def mat(name, hexc, rough=0.55, emit=0.0, metal=0.0):
     return m
 
 M = dict(
-    skin=mat("Skin", "#FFE1D2", 0.6), hair=mat("Hair", "#4B3163", 0.45),
-    dress=mat("Dress", "#B9A0F2", 0.6), sleeve=mat("Sleeve", "#CBB8F7", 0.6),
-    band=mat("Waistband", "#8C6CD9", 0.5), white=mat("White", "#FCFAFF", 0.6),
-    shoe=mat("Shoes", "#9874E6", 0.35), bow=mat("Bow", "#F69BC9", 0.45),
-    bowknot=mat("BowKnot", "#EE7DB6", 0.45), star=mat("Star", "#FFDF6E", 0.35),
+    skin=mat("Skin", "#FFDED4", 0.6), hair=mat("Hair", "#38234C", 0.45),
+    dress=mat("Dress", "#8979D1", 0.6), sleeve=mat("Sleeve", "#EDDFFF", 0.6),
+    band=mat("Waistband", "#44316F", 0.5), white=mat("White", "#FCFAFF", 0.6),
+    shoe=mat("Shoes", "#554592", 0.35), bow=mat("Bow", "#F381AA", 0.45),
+    bowknot=mat("BowKnot", "#C44682", 0.45), star=mat("Star", "#FFCE77", 0.35),
     mic=mat("MicHead", "#3F3B70", 0.3, metal=0.4), micgrip=mat("MicGrip", "#9D8CE2", 0.4),
     mouth=mat("Mouth", "#B83C57", 0.5), tongue=mat("Tongue", "#F28B9C", 0.5),
     blush=mat("Blush", "#F7A3B3", 0.7), line=mat("EyeLine", "#3A2750", 0.5),
     eyehi=mat("EyeHi", "#FFFFFF", 0.3),
-    stage_side=mat("StageSide", "#A98CEC", 0.5), stage_top=mat("StageTop", "#DCCFFB", 0.55),
-    stage_inner=mat("StageInner", "#FDF1FB", 0.6), bulb=mat("Bulb", "#FFD15A", 0.3, emit=7.0),
-    spk=mat("SpeakerBox", "#BBA8F3", 0.5), spk_front=mat("SpeakerFront", "#A58FEA", 0.5),
-    cone_ring=mat("ConeRing", "#7B63CF", 0.45), cone=mat("Cone", "#CDBFF8", 0.5),
-    tweet=mat("Tweeter", "#F5B4CF", 0.4),
+    stage_side=mat("StageSide", "#342953", 0.5), stage_top=mat("StageTop", "#605390", 0.55),
+    stage_inner=mat("StageInner", "#8371B0", 0.6), bulb=mat("Bulb", "#FFD15A", 0.3, emit=1.0),
+    spk=mat("SpeakerBox", "#403564", 0.5), spk_front=mat("SpeakerFront", "#282044", 0.5),
+    cone_ring=mat("ConeRing", "#AA7CAB", 0.45), cone=mat("Cone", "#645384", 0.5),
+    tweet=mat("Tweeter", "#FFC58A", 0.4),
 )
 
 def smooth(o, angle=None):
@@ -105,7 +105,7 @@ def star(name, loc, R, m, normal=(0,-1,0), parent=None, thick=None):
     for i in range(10):
         a, c = ring[i], ring[(i+1) % 10]
         bm.faces.new((f, c, a)); bm.faces.new((b, a, c))
-    bm.normal_update(); bm.to_mesh(me); bm.free()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
     o.location = loc
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(normal).to_track_quat('-Y', 'Z')
@@ -154,10 +154,13 @@ for i in range(8):
     star(f"Stage_Star_{i}", (2.02*math.cos(a), 2.02*math.sin(a), STAGE_H+0.03), 0.065, M['star'], (0,-0.02,1), stage, thick=0.01)
 cylinder("Stage_Top", (0,0,STAGE_H+0.006), STAGE_R-0.05, 0.02, M['stage_top'], stage, verts=72)
 cylinder("Stage_Spot", (0,-0.25,STAGE_H+0.016), 1.45, 0.02, M['stage_inner'], stage, verts=64, scale=(1,0.82,1))
+for j,z in enumerate([0.055,0.313]):
+    torus(f"Stage_Inlay_{j}", (0,0,z), STAGE_R, 0.009, M['star'], stage)
+torus("Stage_Halo", (0,-0.25,0.392), 1.46, 0.009, M['star'], stage, scale=(1,0.82,1))
 N_B = 36
 for i in range(N_B):
     a = i/N_B*2*math.pi
-    sphere(f"Stage_Bulb_{i:02d}", (STAGE_R*math.cos(a), STAGE_R*math.sin(a), STAGE_H*0.5), (0.05,0.05,0.05), M['bulb'], stage, seg=10, ring=6)
+    sphere(f"Stage_Bulb_{i:02d}", (STAGE_R*math.cos(a), STAGE_R*math.sin(a), STAGE_H*0.5), (0.031,0.031,0.031), M['bulb'], stage, seg=10, ring=6)
 
 TOP = STAGE_H + 0.02
 def speaker(name, x, rotz):
@@ -179,15 +182,19 @@ def speaker(name, x, rotz):
     cylinder(name+"_WooferCone", (0, 0.012, 0), 0.19, 0.02, M['cone_ring'], wg, verts=40, rot=face)
     torus(name+"_WooferInner", (0, -0.005, 0), 0.12, 0.022, M['cone'], wg, rot=face)
     sphere(name+"_Dome", (0, -0.005, 0), (0.085,0.04,0.085), M['cone'], wg)
+    torus(name+"_Gold", (0, yf-.023, .36), .222, .005, M['star'], root, rot=face)
+    star(name+"_Star", (0,yf-.049,.36),.046,M['star'],parent=root)
     return root
 speaker("Speaker_L", -1.78, math.radians(-14))
 speaker("Speaker_R",  1.78, math.radians(14))
 
 # ================= GIRL v2 (refined; all coords in Girl-local space, -Y = front) =================
 M.update(dict(
-    iris=mat("Iris", "#6B4CC2", 0.35), irislow=mat("IrisLow", "#CDB6FF", 0.35), pupil=mat("Pupil", "#211538", 0.3),
-    hairhi=mat("HairHi", "#9475BF", 0.4), sole=mat("Sole", "#6A4DB4", 0.45), nose=mat("Nose", "#F3B3A4", 0.6),
-    trim=mat("Trim", "#8C6CD9", 0.5), lace=mat("Lace", "#FFFDFE", 0.65),
+    silk=mat("Silk", "#6051A5", 0.4), accent=mat("Highlight", "#594073", 0.4),
+    pearl=mat("Pearl", "#FFF2D4", 0.3), cyan=mat("Opal", "#77E5DE", 0.3),
+    iris=mat("Iris", "#6943A9", 0.35), irislow=mat("IrisLow", "#AD99FF", 0.35), pupil=mat("Pupil", "#211538", 0.3),
+    hairhi=mat("HairHi", "#88639D", 0.4), sole=mat("Sole", "#6A4DB4", 0.45), nose=mat("Nose", "#F3B3A4", 0.6),
+    trim=mat("Trim", "#44316F", 0.5), lace=mat("Lace", "#FFFDFE", 0.65),
 ))
 
 def catmull(pts, n):
@@ -290,9 +297,35 @@ for sx, tag in ((-1, 'R'), (1, 'L')):
 sphere("Bloomers", (0,0,0.63), (0.2,0.17,0.13), M['lace'], G)
 
 # ---- skirt (pleated bell) + petticoat lace + hem trim ----
-lathe("Skirt", [(0.205,0.885),(0.235,0.85),(0.3,0.765),(0.385,0.665),(0.465,0.575),(0.515,0.51),(0.525,0.492)], M['dress'], G,
-      seg=96, sy=0.9, mod=lambda th, t: 1 + 0.045*t*math.cos(16*th))
-torus("HemTrim", (0,0,0.502), 0.523, 0.013, M['trim'], G, scale=(1,0.9,1))
+skirt = lathe("Skirt", [(0.205,0.885),(0.235,0.85),(0.3,0.765),(0.385,0.665),(0.465,0.575),(0.515,0.51),(0.525,0.492)], M['dress'], G,
+      seg=160, sy=0.9, mod=lambda th, t: 1 + 0.052*t*math.cos(16*th))
+# Follow actual folds rather than clipping a circular ribbon through the hem.
+dresswork = empty("Embroidery",parent=G)
+skirt.data.materials.append(M['silk'])
+for face in skirt.data.polygons:
+    if face.center.z < .58: face.material_index=1
+def on_skirt(th, z):
+    r=(.465+(.575-z)*.765+.006)*(1+.052*math.cos(16*th))
+    return Vector((r*math.cos(th),.9*r*math.sin(th),z))
+for i,z in enumerate([.511,.568]):
+    tube('HemTrim' if i==0 else 'HemThread', [on_skirt(j*math.pi/128,z) for j in range(257)], .006 if i==0 else .003, M['star'], dresswork)
+for i in range(16):
+    a=math.pi*i/8
+    pt=on_skirt(a,.54)
+    if i%2:
+        sphere(f"Pearl_{i}",pt,(.012,)*3,M['pearl'],dresswork,seg=10,ring=6)
+    else:
+        star(f"HemStar_{i}",pt,.022,M['star'],(math.cos(a),math.sin(a),.72),dresswork)
+for i in range(8):
+    th=math.pi*i/4
+    path=[]
+    for j in range(25):
+        u=(j-12)/12
+        a=th+u*math.pi/8
+        z=.598+.058*u*u
+        r=(.469-(z-.575)*.89)*(1+.04*math.cos(16*a))
+        path.append((r*math.cos(a),.9*r*math.sin(a),z))
+    tube(f"Embroidery_{i}",path,.004,M['pearl'],dresswork)
 lathe("Petticoat", [(0.47,0.53),(0.53,0.47),(0.545,0.445),(0.5,0.44),(0.42,0.47)], M['lace'], G,
       seg=120, sy=0.9, loop=True, mod=lambda th, t: 1 + 0.045*abs(math.cos(11*th))*min(1, t*1.6))
 torus("Waistband", (0,0,0.875), 0.205, 0.03, M['band'], G, scale=(1,0.86,1))
@@ -375,23 +408,25 @@ for sx, tag in ((-1,'R'), (1,'L')):
     tube(f"EyeDizzy_{tag}", eye_pts(cx, cz, 'dizzy', sx), 0.011, M['line'], expr["Expr_Dizzy"])
     # open eye: dark rim -> iris -> lower glow -> pupil -> highlights; iris group can be shifted for eye-look
     og = empty(f"EyeOpenG_{tag}", (0,0,0), 0, expr["Expr_Open"])
-    on_head(f"EyeRim_{tag}", cx, cz, (0.058, 0.02, 0.08), M['line'], 0.0, og)
+    on_head(f"EyeWhite_{tag}",cx,cz,(.074,.017,.081),M['white'],.002,og)
+    on_head(f"EyeRim_{tag}", cx, cz, (0.059, 0.02, 0.08), M['line'], 0.008, og)
     ip, _ = head_surf(cx, cz, 0.0)
     ig = empty(f"Iris_{tag}", ip, 0, og)
     parts = [
-        on_head(f"EyeIris_{tag}", cx, cz - 0.004, (0.047, 0.018, 0.067), M['iris'], 0.004),
-        on_head(f"EyeIrisLow_{tag}", cx, cz - 0.036, (0.036, 0.01, 0.026), M['irislow'], 0.008),
-        on_head(f"EyePupil_{tag}", cx, cz + 0.004, (0.024, 0.01, 0.034), M['pupil'], 0.009),
-        on_head(f"EyeHi_{tag}", cx - 0.014*sx - 0.006, cz + 0.032, (0.02, 0.008, 0.023), M['eyehi'], 0.016),
-        on_head(f"EyeHi2_{tag}", cx + 0.016*sx, cz - 0.022, (0.009, 0.005, 0.009), M['eyehi'], 0.016),
+        on_head(f"EyeIris_{tag}", cx, cz - 0.004, (0.047, 0.018, 0.067), M['iris'], 0.014),
+        on_head(f"EyeIrisLow_{tag}", cx, cz - 0.036, (0.036, 0.01, 0.026), M['irislow'], 0.025),
+        on_head(f"EyePupil_{tag}", cx, cz + 0.004, (0.024, 0.01, 0.034), M['pupil'], 0.029),
+        on_head(f"EyeHi_{tag}", cx - 0.014*sx - 0.006, cz + 0.032, (0.02, 0.008, 0.023), M['eyehi'], 0.038),
+        on_head(f"EyeHi2_{tag}", cx + 0.016*sx, cz - 0.022, (0.009, 0.005, 0.009), M['eyehi'], 0.038),
     ]
+    parts.append(on_head(f"EyeOpal_{tag}",cx-.012*sx,cz-.047,(.015,.005,.008),M['cyan'],.033))
     for o in parts: reparent(o, ig)
     lash = []
     for i in range(10):
-        a = math.radians(165 - 150*i/9)
+        a = math.radians(15 + 150*i/9)
         x = cx - sx*0.064*math.cos(a); z = cz + 0.074*math.sin(a) + 0.004
-        lash.append(head_surf(x, z, 0.008)[0])
-    lash.append(head_surf(cx + sx*0.082, cz + 0.04, 0.008)[0])
+        lash.append(head_surf(x, z, 0.017)[0])
+    lash.append(head_surf(cx + sx*0.085, cz + 0.042, 0.015)[0])
     tube(f"EyeLash_{tag}", lash, 0.011, M['line'], og)
     p, n = head_surf(cx, cz, 0.012)
     star(f"EyeStar_{tag}", p, 0.062, M['star'], n, expr["Expr_Star"], thick=0.012)
@@ -421,9 +456,9 @@ sphere("Hair_Cap", (0, 0.1, 1.63), (0.478, 0.44, 0.458), M['hair'], G, seg=48, r
 NB = 9
 for i in range(NB):
     u = -0.98 + 1.96*i/(NB-1)
-    ve = [0.24, 0.3, 0.2, 0.28, 0.22, 0.28, 0.2, 0.3, 0.24][i]
-    path = [shell(u*0.55, 1.25, -0.02), shell(u*0.8, 0.95, 0.0), shell(u, 0.62, 0.006), shell(u*0.97, 0.4, 0.004), shell(u*0.9, ve, -0.012)]
-    strand(f"Bang_{i}", path, 0.078, M['hair'], G, th=0.36, center=HEADC, samples=16)
+    ve = [0.05, 0.23, 0.28, 0.35, 0.28, 0.21, 0.18, 0.25, 0.08][i]
+    path = [shell(u*0.55-0.35, 1.25, -0.02), shell(u*0.8-0.21, 0.95, 0.0), shell(u, 0.62, 0.006), shell(u*0.97, 0.4, 0.004), shell(u*0.95+0.08, ve, -0.012)]
+    strand(f"Bang_{i}", path, 0.086, M['accent' if i in (1,4,7) else 'hair'], G, th=0.38, center=HEADC, samples=24)
 for sx, tag in ((-1,'R'), (1,'L')):
     for k, (uu, zend, w) in enumerate(((1.2, 1.06, 0.07), (1.42, 1.12, 0.075))):
         u = sx*uu
@@ -445,7 +480,7 @@ for i in range(NBK):
     curl = 0.06 if i % 2 else 0.03
     path = [shell(u, 1.0, -0.01), shell(u, 0.45, 0.012), shell(u, -0.15, 0.03),
             rad(0.45, 1.3, 0.02), rad(0.47, 1.06, 0.04), rad(0.5, 0.86, 0.05), rad(0.53 + curl, 0.74, 0.04), rad(0.5 + curl, 0.68, 0.02)]
-    strand(f"BackStrand_{i:02d}", path, 0.105, M['hair'], G, th=0.42, center=lambda p: Vector((0, 0.06, p.z)), samples=24)
+    strand(f"BackStrand_{i:02d}", path, 0.105, M['accent' if i%3==1 else 'hair'], G, th=0.42, center=lambda p: Vector((0, 0.06, p.z)), samples=24)
 # ahoge (own joint, springy)
 strand("Ahoge", [(0.0,0.02,2.02),(0.01,-0.03,2.13),(0.06,-0.09,2.19),(0.12,-0.09,2.15)], 0.03, M['hair'], G, th=0.45,
        center=lambda p: Vector((p.x, p.y + 0.3, p.z - 0.2)), samples=14)
@@ -465,7 +500,12 @@ for sx, tag in ((-1,'A'), (1,'B')):
     strand(f"Bow_Tail_{tag}", [(sx*0.02,0.0,-0.02),(sx*0.05,0.01,-0.09),(sx*0.08,0.02,-0.15)], 0.026, M['bow'], bow, th=0.3,
            center=lambda p: Vector((p.x, p.y+1, p.z)), wfun=lambda t: 0.026 - 0.006*t)
 sphere("Bow_Knot", (0, -0.02, 0), (0.045, 0.04, 0.045), M['bowknot'], bow)
-p = shell(0.66, 0.6, 0.06); n = (p - HS_C).normalized()
+star("Bow_Gold", (0,-.062,0),.044,M['star'],parent=bow)
+sphere("Bow_Gem",(0,-.078,0),(.018,.012,.018),M['cyan'],bow)
+for i in range(7):
+    pt = shell(.94+.042*i,.54-.055*i,.049)
+    sphere(f"PearlClip_{i}",pt,(.014,)*3,M['pearl'],G,seg=12,ring=8)
+p = shell(0.72, 0.6, 0.06); n = (p - HS_C).normalized()
 star("HairStar", p, 0.085, M['star'], n, G, thick=0.03)
 
 # ================= JOINTS (rig) =================
@@ -489,9 +529,9 @@ for tag in ('R','L'):
 
 ASSIGN = {
   'Hips': ['Waistband','Bloomers','WaistBow'],
-  'Skirt': ['Skirt','HemTrim','Petticoat'],
+  'Skirt': ['Skirt','Embroidery','Petticoat'],
   'Spine': ['Bodice','Collar','CollarTrim','ChestBow','Neck'],
-  'Head': ['Head','Nose','Mouth_Open','Mouth_Smile','Blush_R','Blush_L','Hair_Cap','HairStar','Bow','Brows'] + list(expr.keys())
+  'Head': ['Head','Nose','Mouth_Open','Mouth_Smile','Blush_R','Blush_L','Hair_Cap','HairStar','Bow','Brows'] + list(expr.keys()) + [f'PearlClip_{i}' for i in range(7)]
           + [f'Bang_{i}' for i in range(NB)] + [f'SideLock_{t}{k}' for t in 'RL' for k in range(2)] + [f'HairHi_{k}' for k in range(3)],
   'HairBack': ['Hair_Back'] + [f'BackStrand_{i:02d}' for i in range(NBK)],
   'Ahoge': ['Ahoge'],
@@ -535,12 +575,13 @@ try:
     scene.view_settings.view_transform = 'AgX'; scene.view_settings.look = 'AgX - Punchy'; scene.view_settings.exposure = 0.55
 except Exception: pass
 scene.render.filepath = os.path.join(TOOLS, "rig_rest_test.png")
-bpy.ops.render.render(write_still=True)
+if '--preview' in __import__('sys').argv: bpy.ops.render.render(write_still=True)
 cam.location = (0.0, -6.2, 3.35); cam.rotation_quaternion = (Vector((0,0,2.45)) - Vector(cam.location)).to_track_quat('-Z','Y')
 cd.lens = 85
 scene.render.filepath = os.path.join(TOOLS, "rig_face_test.png")
-bpy.ops.render.render(write_still=True)
+if '--preview' in __import__('sys').argv: bpy.ops.render.render(write_still=True)
 for o in scene.objects: o.hide_render = False
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TOOLS, "yangguagua_rig.blend"))
 
 # ================= export =================

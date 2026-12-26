@@ -9,7 +9,7 @@
 
   I.lanePress = function (lane, heard, src) {
     RP.stage.laneGlow[lane] = 1;
-    if (!RP.game.active) { if (RP.audio.ready) RP.audio.pluck(RP.audio.now(), RP.feedbackNote(lane), 0.6, (lane - 1.5) * 0.3); return; }
+    if (!RP.game.active) { if (RP.audio.ready) RP.audio.piano(RP.audio.now(), RP.feedbackNote(lane), .58, .055); return; }
     RP.notes.press(lane, heard, src);
     if (src === 'bot' || !RP.dual.active) return;
     // 和弦回应：80ms 内按下相邻两轨，且附近没有谱面上的和弦音符（避免和跟奏混淆）
@@ -31,7 +31,7 @@
     if (!RP.game.active || !RP.audio.ready) return;
     const m = RP.metrics.mark(RP.audio.heardAt(performance.now()), src);
     if (!m) return;
-    RP.audio.countTick(RP.audio.now(), true);
+    RP.audio.piano(RP.audio.now(), RP.feedbackNote(2),.8,.046);
     RP.hud.marker();
     RP.bus.emit('mark', m);
     RP.bus.emit('log', { kind: 'mark', text: '💗 心动标记' + (m.sinceSwitch != null && m.sinceSwitch < 3 ? '（切换后 ' + m.sinceSwitch.toFixed(1) + 's）' : m.inPrompt ? '（提示中）' : '') + (src === 'bot' ? ' · 自动演示' : '') });
@@ -51,6 +51,7 @@
       return;
     }
     if (!U.el('help').hidden) { if (code === 'Escape' || code === 'KeyH' || e.key === '?') { e.preventDefault(); PN.help(false); } return; }
+    if (tag === 'BUTTON' && (code === 'Enter' || (code === 'Space' && !G.active && e.target.matches(':focus-visible') && e.target.id !== 'preview'))) return;
     if (code in LANE) {
       e.preventDefault();
       if (e.repeat || I.down[code]) return;
@@ -59,7 +60,7 @@
       return;
     }
     if (e.repeat) return;
-    if (code in INTENT) { e.preventDefault(); I.intent(INTENT[code], RP.audio.heardAt(e.timeStamp), 'key'); return; }
+    if (code in INTENT) { if (!RP.seq.challenge && RP.settings.view !== 'lab') return; e.preventDefault(); I.intent(INTENT[code], RP.audio.heardAt(e.timeStamp), 'key'); return; }
     if (code in STYLE_KEYS) { G.style(STYLE_KEYS[code]); return; }
     switch (code) {
       case 'Space': e.preventDefault(); if (G.active) I.mark('key'); else G.start('session'); break;

@@ -70,7 +70,7 @@
 
     // 卡通三阶色调
     const grad = new T.DataTexture(new Uint8Array([88, 88, 88, 255, 160, 160, 160, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 4, 1);
-    grad.minFilter = grad.magFilter = T.NearestFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
+    grad.minFilter = grad.magFilter = T.LinearFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
     const cache = new Map(), meshes = [];
     root.traverse((o) => { if (o.isMesh) meshes.push(o); });
     meshes.forEach((o) => {
@@ -110,17 +110,17 @@
 
     // 描边：屏幕空间等宽的背面外扩（只在高画质开启）
     const olMat = new T.ShaderMaterial({
-      uniforms: { uThick: { value: 0.0026 }, uColor: { value: new T.Color('#2a1c44') } },
+      uniforms: { uThick: { value: 0.00079 }, uColor: { value: new T.Color('#2a1c44') } },
       vertexShader: 'uniform float uThick; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normal); mv.xyz += n * uThick * (-mv.z); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 uColor; void main(){ gl_FragColor = vec4(uColor, 1.0); }',
       side: T.BackSide
     });
-    const skip = /^(Eye|Brow|Smile|Blush|MouthShape|Tongue|Stage_Bulb|Stage_Star|Ruffle_|Nose|HairHi|MicGrille|MicBand)/;
+    const skip = /^(Pearl|Hem|Embroidery|Stage|Speaker|HairStar|Bow_Gold|Eye|Brow|Smile|Blush|MouthShape|Tongue|Stage_Bulb|Stage_Star|Ruffle_|Nose|HairHi|MicGrille|MicBand)/;
     meshes.forEach((o) => { if (skip.test(o.name)) return; const ol = new T.Mesh(o.geometry, olMat); ol.name = o.name + '_ol'; o.add(ol); outlines.push(ol); });
     outlines.forEach((o) => { o.visible = RP.perf.p.outline; });
 
-    lights.hemi = new T.HemisphereLight(0xfff6ff, 0x8a74c8, 0.62); scene.add(lights.hemi);
-    lights.key = new T.DirectionalLight(0xffffff, 0.72); lights.key.position.set(-4, 7, 6); scene.add(lights.key);
+    lights.hemi = new T.HemisphereLight(0xfff6ff, 0xbb9ac8, 0.56); scene.add(lights.hemi);
+    lights.key = new T.DirectionalLight(0xfff5f1, 0.51); lights.key.position.set(-4, 7, 6); scene.add(lights.key);
     lights.rimL = new T.PointLight(0xff8fd0, 0.7, 16); lights.rimL.position.set(-4.5, 3.6, -1.5); scene.add(lights.rimL);
     lights.rimR = new T.PointLight(0x7fc8ff, 0.7, 16); lights.rimR.position.set(4.5, 3.6, -1.5); scene.add(lights.rimR);
     colA = new T.Color(); colB = new T.Color();
@@ -146,6 +146,8 @@
     camera.setViewOffset(w, h, -(lay.cx - w / 2), -(lay.cy - h / 2), w, h);
     const avail = Math.max(200, w - lay.left - lay.right);
     zoomFit = Math.min(lay.left || lay.right ? 1.05 : 1.2, (avail / h) * 6.28 / 6.9);
+    if (lay.intro) zoomFit = lay.mobile ? Math.min(.63,.99*w/h) : Math.min(1.22,.628*w/h);
+    else if (!lay.left && !lay.right) zoomFit = Math.min(1.02,1.22*w/h);
     camera.zoom = zoomFit * st.zoom;
     camera.updateProjectionMatrix();
   };
@@ -178,10 +180,16 @@
     if (e.source !== 'start') { react('switch', 0.6); setExpr('open', 0.6, 1); st.browUp = 1; }
   });
   bus.on('judge', (e) => {
+    if (e.grade === 'miss' && !RP.seq.challenge) return;
     if (e.grade === 'miss') { if (!st.react || st.react === 'miss') react('miss', 0.45); setExpr('dizzy', 0.4, 1); }
     else if (e.grade === 'perfect' && RP.metrics.combo && RP.metrics.combo % 25 === 0) setExpr('wink', 0.9, 1);
     else if (e.grade === 'perfect' && RP.metrics.combo && RP.metrics.combo % 10 === 0) setExpr('star', 0.8, 1);
   });
+  bus.on('judged', () => {
+    const c = RP.metrics.combo;
+    if (c && c%8 === 0) { react(c%16 ? 'salute' : 'skip', 1.15); setExpr(c%16 ? 'wink' : 'happy', .68, 2); }
+  });
+  bus.on('mark', () => { react('salute', 1.45); setExpr('happy',1.1,2); });
   const EXPR_OF = { soothe: 'soft', focus: 'open', release: 'star' };
   bus.on('promptResolved', (p) => {
     if (p.outcome === 'correct') { react(p.intent, 1.4); setExpr(EXPR_OF[p.intent], 1.2, 2); if (p.intent === 'focus') st.browUp = -1; }
@@ -243,6 +251,25 @@
   const MOVES = {
     // 舒缓（晨光 / Lo-fi）
     sway: DANCE.sway,
+    conduct(ph) {
+      const p=DANCE.sway(ph), a=PI*ph/2, lift=.5+.5*Math.sin(a-.6);
+      p.L=[.40+.18*Math.cos(a),.04+.31*lift+.055*Math.cos(ph*2*PI),.23+.12*Math.sin(a)];
+      p.turn=.18*Math.cos(a); p.sry=.09*Math.sin(a); p.tilt=.10*Math.cos(a);
+      p.R=[-.22,.02+.045*lift,.36]; p.hx=.056*Math.sin(a-.2);
+      return p;
+    },
+    listen(ph) {
+      const p=MOVES.idle(ph), k=.5-.5*Math.cos(PI*ph/4);
+      p.L=lerp3(p.L,[.53,.43,.35],k); p.turn=-.26*k; p.tilt=-.17*k;
+      p.srx+=.08*k; p.R=[-.25,-.06,.32]; return p;
+    },
+    glide(ph) {
+      const p=DANCE.step(ph), a=PI*ph/2, s=Math.sin(a);
+      p.hx=.11*s; p.hry=.23*s; p.hy=-.05*Math.abs(s);
+      p.fL=[.13*Math.max(0,s),.065*Math.max(0,s),.07*Math.max(0,s)];
+      p.fR=[.13*Math.min(0,s),.065*Math.max(0,-s),.07*Math.max(0,-s)];
+      p.L=[.44+.16*s,.21+.22*Math.cos(a),.18]; p.tilt=-.1*s; return p;
+    },
     swayWave(ph) { const p = DANCE.sway(ph), w = Math.sin(ph * PI); p.L = [0.36 + 0.1 * w, 0.6, 0.14]; p.tilt += 0.05 * w; p.turn += 0.12; return p; },
     swayHeart(ph) { const p = DANCE.sway(ph); p.L = [0.05, 0.12, 0.27]; p.tilt = 0.2 + 0.05 * Math.sin(ph * PI / 2); p.nod += 0.05; p.hrz += 0.03; return p; },
     swayCheek(ph) { const p = DANCE.sway(ph), s = Math.sin(ph * PI / 2); p.L = [0.17, 0.4, 0.2]; p.tilt = 0.22 + 0.04 * s; p.turn -= 0.08; p.hx += 0.02 * s; return p; },
@@ -288,11 +315,11 @@
     }
   };
   const FAM = {
-    sway: ['sway', 'swayWave', 'sway', 'swayHeart', 'swayCheek', 'twirl'],
-    step: ['step', 'stepPoint', 'step', 'stepKick', 'stepPoint', 'stepSpin'],
+    sway: ['conduct','listen','swayWave','twirl','swayCheek','swayHeart'],
+    step: ['stepKick','stepSpin','glide','step','glide','stepPoint'],
     drive: ['drive', 'driveReach', 'drive', 'driveLean', 'driveReach', 'driveSpin'],
     hype: ['hype', 'hypeMic', 'hypePump', 'hype', 'hypeMic', 'hypeSpinJump'],
-    idle: ['idle', 'idleWave', 'idle', 'idleLook', 'idle', 'idleStretch']
+    idle: ['idleWave','idleLook','listen','idleStretch','idle','conduct']
   };
   function famPose(fam, ph) {
     const list = FAM[fam] || FAM.sway, ix = Math.floor(ph / 8), lp = ph - ix * 8;
@@ -308,6 +335,13 @@
   function reactPose(name, p, k, t) {
     const q = lerpPose(p, p, 0), el = t - st.reactT0;
     switch (name) {
+      case 'salute':
+        q.L=[.47-.29*Math.sin(el*PI),.37,.41]; q.tilt=.18; q.turn=.12; q.srx=.08; break;
+      case 'skip': {
+        const u=U.clamp((el-.15)/.55,0,1), rise=.18*4*u*(1-u);
+        q.hy=rise; q.fL=[.06,rise*1.4,-rise]; q.fR=[0,rise,0];
+        q.L=[.5,.52,.18]; q.tilt=-.14; break;
+      }
       case 'soothe': q.L = [0.06, 0.04, 0.27]; q.tilt += 0.24; q.nod += 0.06; q.hy -= 0.02; break;
       case 'focus': q.L = [0.22, 0.22, 0.56]; q.nod -= 0.06; q.sry -= 0.12; break;
       case 'release': {
@@ -431,7 +465,7 @@
     if (nodes.happyR) nodes.happyR.visible = e !== 'wink';
     const m = Math.max(st.mouth, st.react === 'release' ? 0.8 : 0, e === 'star' ? 0.5 : 0);
     const open = m > 0.1;
-    if (nodes.mouthOpen) { nodes.mouthOpen.visible = open; if (open) nodes.mouthOpen.scale.set(1 - 0.1 * m, 0.35 + 1.1 * m, 1); }
+    if (nodes.mouthOpen) { nodes.mouthOpen.visible = open; if (open) nodes.mouthOpen.scale.set(1 - 0.1 * m, 0.26 + .78 * m, 1); }
     if (nodes.smile) nodes.smile.visible = !open;
     if (nodes.brows) nodes.brows.position.y = nodes.browsY + 0.016 * (st.pitch - 0.5) + 0.014 * st.browUp - (e === 'dizzy' ? 0.01 : 0);
     if (blushMat) blushMat.opacity = 0.45 + 0.5 * U.clamp(ctx.flow, 0, 1);
@@ -442,7 +476,7 @@
     colA.setRGB(ctx.accent[0] / 255, ctx.accent[1] / 255, ctx.accent[2] / 255).convertSRGBToLinear();
     colB.setRGB(ctx.glow[0] / 255, ctx.glow[1] / 255, ctx.glow[2] / 255).convertSRGBToLinear();
     lights.rimL.color.copy(colA); lights.rimR.color.copy(colB);
-    const li = 0.5 + 0.55 * st.kick + 0.4 * ctx.arousal;
+    const li = 0.37 + 0.24 * st.kick + 0.18 * ctx.arousal;
     lights.rimL.intensity = li; lights.rimR.intensity = li;
     if (!low || frame % 3 === 0) {
       for (let i = 0; i < bulbs.length; i++) {
@@ -491,6 +525,13 @@
     p.hy -= 0.02 * st.kick;
     p.srz += 0.035 * st.snare * st.snareSign;
     p.srx += 0.012 * Math.sin(n * 2.1);   // 呼吸
+    // 平滑肢体目标，保留转身的完整角度，避免跨越 2π 时反转。
+    if (st.previous) {
+      const spin=p.spin;
+      p=lerpPose(st.previous,p,1-Math.exp(-dt*17)); p.spin=spin;
+    }
+    st.previous=p;
+    J.Hand_L.rotation.z=.16*Math.sin(ph*PI)+.2*p.L[1];
     applyPose(p);
     secondary(p, dt, n);
     hairSpring(p, dt);

@@ -15,7 +15,7 @@
     E.attrBars.innerHTML = Object.keys(RP.metrics.CAUSES).map((k) => '<div class="row" data-k="' + k + '"><span>' + RP.metrics.CAUSES[k] + '</span><i><b style="width:0"></b></i><em>0</em></div>').join('');
     Array.prototype.forEach.call(E.attrBars.querySelectorAll('.row'), (r) => { E.attr[r.dataset.k] = { b: r.querySelector('b'), em: r.querySelector('em') }; });
     bus.on('log', H.log);
-    bus.on('clue', (c) => { if (isLab()) H.toast('🔍 研究线索 · Insight +5', c.text); else H.toast('💡 灵感 +5', '阳呱呱发现了你的一个小习惯，演出结束后告诉你～'); });
+    bus.on('clue', (c) => { if (isLab()) H.toast('🔍 研究线索 · Insight +5', c.text); });
     // 玩家视角的计分：只做正反馈，失误不扣分
     bus.on('judge', (e) => {
       if (e.grade === 'miss') return;
@@ -44,10 +44,10 @@
 
   function onStart(e) {
     E.logList.innerHTML = '';
-    H.score = 0; H.shownScore = 0; H.hearts = 0;
+    E.pScore.textContent = '0'; H.score = 0; H.shownScore = 0; H.hearts = 0;
     if (e.mode === 'session') E.segBar.innerHTML = RP.config.protocol.map((s) => '<i title="' + U.esc(s.label + ' · ' + RP.config.styles[s.style].name) + '"><b></b></i>').join('');
     else E.segBar.innerHTML = '';
-    H.attrDirty = true;
+    H.attrDirty = true; H.cueLeft = 0; E.cue.hidden = true;
   }
   function onSeg(e) {
     const segs = E.segBar.children;
@@ -61,7 +61,7 @@
     E.banner.innerHTML = isLab()
       ? U.esc(st.name) + ' · ' + st.bpm + ' BPM<small>' + (e.source === 'start' ? '开始' : e.source === 'manual' ? '自主切换' : e.cued ? '有预告切换' : '无预告切换') + '</small>'
       : U.esc(act || st.name) + '<small>' + U.esc(st.en) + ' · ' + st.bpm + ' BPM</small>';
-    E.banner.hidden = false; restart(E.banner);
+    E.banner.hidden = S.mode==='ambient'; restart(E.banner);
     clearTimeout(H._bt); H._bt = setTimeout(() => { E.banner.hidden = true; }, 1800);
     if (e.source !== 'start') H.log({ kind: 'switch', text: '切换 → ' + st.name + '（' + (e.source === 'manual' ? '自主' : e.cued ? '有预告' : '无预告') + '，' + e.bpmFrom + '→' + e.bpmTo + ' BPM）' });
   }
@@ -115,7 +115,7 @@
   H.update = function (n) {
     if ((n - H.last) * 1000 < RP.perf.p.hud) return;
     H.last = n;
-    const M = RP.metrics, S = RP.seq, st = S.style || S.styles.lofi;
+    const M = RP.metrics, S = RP.seq, st = S.styles[RP.game.currentStyle] || S.style;
     const fl = Math.round(M.flow);
     E.vFlow.textContent = fl; E.ringFlow.style.setProperty('--v', fl);
     E.flowBand.textContent = M.active ? M.band : (RP.game.mode === 'ended' ? '已结束' : '待机');
@@ -141,7 +141,7 @@
     E.mMiss.textContent = miss;
     if (H.attrDirty) updateAttr();
     E.sPitch.textContent = H.lastPitch ? U.noteName(H.lastPitch) : '—';
-    E.sDrum.textContent = Math.round(st.drumDensity * 100) + '%' + (S.offbeat ? ' · 反拍' : '');
+    E.sDrum.textContent = Math.round(RP.seq.drumDensity(st) * 100) + '%' + (S.offbeat ? ' · 反拍' : '');
     E.sChord.textContent = H.chord || '—';
     const hsl = U.rgb2hsl(RP.stage.resp);
     E.sHue.textContent = (M.valence >= 0.05 ? '暖 ' : M.valence <= -0.05 ? '冷 ' : '中 ') + Math.round(hsl[0]) + '°';

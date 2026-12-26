@@ -126,7 +126,7 @@
   M.mark = function (heard, src) {
     if (!M.active) return null;
     const c = M.contextAt(heard);
-    const m = { t: +(heard - M.t0).toFixed(2), src: src, style: RP.seq.styleId, flow: Math.round(M.flow), load: +M.load.toFixed(2), sinceSwitch: isFinite(c.sinceSwitch) ? +c.sinceSwitch.toFixed(2) : null, cued: c.cued, inPrompt: c.inPrompt };
+    const m = { t: +(heard - M.t0).toFixed(2), src: src, style: RP.game.currentStyle, flow: Math.round(M.flow), load: +M.load.toFixed(2), sinceSwitch: isFinite(c.sinceSwitch) ? +c.sinceSwitch.toFixed(2) : null, cued: c.cued, inPrompt: c.inPrompt };
     M.marks.push(m);
     return m;
   };
@@ -161,7 +161,7 @@
     M.releasePulse *= k; M.soothePulse *= k; M.missPulse *= k; M.hitPulse *= k;
     M.ev *= Math.exp(-dt / 1.5);
     if (!M.active) { M.load = U.damp(M.load, 0, 2, dt); M.arousal = U.damp(M.arousal, 0.22, 1, dt); M.valence = U.damp(M.valence, 0.2, 1, dt); return; }
-    M.playTime = Math.max(M.playTime + dt, RP.seq.elapsed());   // 以音频时钟为准，低帧率下 dt 被截断也不会少算
+    M.playTime = RP.seq.elapsed();   // 以音频时钟为准，低帧率下 dt 被截断也不会少算
     let cnt = 0; const L = RP.notes.list;
     for (let i = 0; i < L.length; i++) { const n = L[i]; if (n.t < vNow) continue; if (n.t > vNow + 2) break; cnt++; }
     const densN = U.clamp(cnt / 2 / 4.5, 0, 1);
@@ -171,10 +171,10 @@
     const loadT = U.clamp(0.4 * densN + 0.22 * prompt + 0.22 * post + 0.14 * (M.offbeatOn ? 1 : 0) + 0.22 * missRate, 0, 1);
     M.load = U.damp(M.load, loadT, 3, dt);
     M.loadParts = { densN: densN, prompt: prompt, post: post, offbeat: M.offbeatOn, missRate: missRate };
-    const st = RP.seq.style || RP.seq.styles.lofi;
+    const st = RP.seq.styles[RP.game.currentStyle] || RP.seq.style;
     const hr = M.recent.length ? U.mean(M.recent) : 0.7;
-    const bpmN = U.clamp((RP.seq.bpm - 70) / 70, 0, 1);
-    const arT = U.clamp(0.12 + 0.32 * bpmN + 0.22 * st.drumDensity + 0.14 * Math.min(M.combo / 30, 1) + 0.25 * M.releasePulse - 0.12 * M.soothePulse + 0.1 * M.missPulse, 0, 1);
+    const bpmN = U.clamp((st.bpm - 70) / 70, 0, 1);
+    const arT = U.clamp(0.12 + 0.32 * bpmN + 0.22 * RP.seq.drumDensity(st) + 0.14 * Math.min(M.combo / 30, 1) + 0.25 * M.releasePulse - 0.12 * M.soothePulse + 0.1 * M.missPulse, 0, 1);
     const vaT = U.clamp(0.55 * st.valence + 0.6 * (hr - 0.65) + 0.3 * M.soothePulse + 0.15 * M.releasePulse - 0.35 * M.missPulse, -1, 1);
     M.arousal = U.damp(M.arousal, arT, 1.6, dt); M.valence = U.damp(M.valence, vaT, 1.6, dt);
     M.flow = U.clamp(M.flow + (45 - M.flow) * 0.02 * dt, 0, 100);

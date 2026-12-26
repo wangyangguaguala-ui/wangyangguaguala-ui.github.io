@@ -6,13 +6,13 @@
 
   PN.init = function () {
     const C = RP.config.candidate;
-    $('brandName').textContent = C.name; $('introName').textContent = C.name; $('introTagline').textContent = C.tagline;
-    document.title = C.name + ' · UXR Rhythm Lab｜可以玩的用户研究作品集';
+    $('brandName').textContent = '阳呱呱'; $('introName').textContent = C.name; $('introTagline').textContent = C.tagline;
+    document.title = '星光合奏夜 · 阳呱呱 Rhythm Lab';
     renderProfile(); renderProjects(); renderMethods(); renderLab(); renderHelp();
     Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), (b) => b.addEventListener('click', () => PN.tab(b.dataset.tab)));
-    $('btnDrawer').onclick = () => PN.toggleDrawer();
+    $('btnDrawer').onclick = () => PN.drawerOpen ? PN.toggleDrawer(false) : PN.tab('methods');
     $('btnDrawerClose').onclick = () => PN.toggleDrawer(false);
-    $('btnIntroDrawer').onclick = () => PN.toggleDrawer(true);
+    $('btnIntroDrawer').onclick = () => PN.tab('methods');
     $('btnGuide').onclick = () => PN.toggleGuide();
     $('btnIntroGuide').onclick = () => PN.toggleGuide(true);
     $('btnGuideClose').onclick = () => PN.toggleGuide(false);
@@ -37,7 +37,7 @@
   };
   PN.help = function (v) { $('help').hidden = !v; };
   PN.hideIntro = function () { document.body.classList.add('intro-hidden'); };
-  PN.showIntro = function () { document.body.classList.remove('intro-hidden'); };
+  PN.showIntro = function () { document.body.classList.remove('intro-hidden'); document.body.classList.add('is-idle'); RP.stage.resize(); };
 
   function tags(a) { return a.map((t) => '<span class="tag">' + esc(t) + '</span>').join(''); }
   function contact() { const c = RP.config.candidate.contact; return '<div class="contact"><span>✉️ ' + esc(c.email) + '</span><span>🐙 ' + esc(c.github) + '</span><span>🔗 ' + esc(c.portfolio) + '</span></div>'; }
@@ -64,14 +64,14 @@
   function renderMethods() {
     const cfg = RP.config;
     $('paneMethods').innerHTML =
-      '<h3>实验方法论</h3><p>这个作品本身就是一次小型混合研究：行为数据负责发现“哪里不对劲”，访谈负责解释“为什么”，实验负责验证“是不是真的”。</p>' +
+      '<h3>实验方法论</h3><p>钢琴独奏和弦乐合奏，哪一种更能让新玩家愿意继续弹？先看首次命中和主动标记的片段，再请玩家回忆当时听到了什么、为什么想参与。</p>' +
       '<h4>混合研究流程</h4><div class="pipeline">' + cfg.pipeline.map((s, i) => (i ? '<em>→</em>' : '') + '<span>' + esc(s) + '</span>').join('') + '</div>' +
       '<h4>心理学构念 → 游戏操作化 → 指标 → 可迁移场景</h4><table class="maptable"><thead><tr><th>构念</th><th>操作化</th><th>指标</th><th>用研场景</th></tr></thead><tbody>' +
       cfg.methods.map((m) => '<tr><td title="' + esc(m.theory) + '">' + esc(m.construct) + '</td><td>' + esc(m.op) + '</td><td>' + esc(m.metric) + '</td><td>' + esc(m.scene) + '</td></tr>').join('') + '</tbody></table>' +
       '<h4>实验设计要点</h4><ul class="probes">' +
       '<li><b>被试内平衡</b>：5 次风格切换随机分配“有 / 无过渡提示”，每个人都是自己的对照组。</li>' +
-      '<li><b>确定性刺激</b>：同一风格的谱面固定，复现段可以测习惯和学习效应。</li>' +
-      '<li><b>一致 / 冲突</b>：60% 的意图提示与音乐情绪一致、40% 冲突，用来测类 Stroop 效应。</li>' +
+      '<li><b>确定性刺激</b>：两版编曲在轻松跟奏下使用相同的音符和时间。双任务版单独分析。</li>' +
+      '<li><b>一致 / 冲突</b>：研究者开场时，预计 60% 的意图提示与音乐情绪一致、40% 冲突，用来测类 Stroop 效应。</li>' +
       '<li><b>公平的计时</b>：用按键事件的时间戳映射到音频时钟，帧率高低不影响判定结果。</li>' +
       '<li><b>出声思维替代</b>：按 Space 标记“此刻有感觉”，事后访谈直接从这些锚点问起。</li></ul>' +
       '<h4>玩完之后我会这样访谈（关键事件法 CIT）</h4><ol class="probes">' + cfg.probes.map((q) => '<li>' + esc(q) + '</li>').join('') + '</ol>' +
@@ -80,7 +80,7 @@
   function renderLab() {
     const s = RP.settings;
     $('paneLab').innerHTML =
-      '<h3>实验条件（可操纵的自变量）</h3><p>这些开关就是自变量。改一个条件再玩一局，对比两份报告，就是一次 A/B。</p>' +
+      '<h3>实验条件（可操纵的自变量）</h3><p>先固定玩法。若比较两版编曲，需平衡体验顺序，控制音量和练习效应。自主选曲只能反映本次选择。</p>' +
       '<div class="setting"><div><label for="setAdaptive">自适应容错</label><small>负荷高时放宽判定窗口（最多 +30%）</small></div><label class="switch"><input type="checkbox" id="setAdaptive"' + (s.adaptive ? ' checked' : '') + '><i></i></label></div>' +
       '<div class="setting"><div><label for="setCue">切换过渡提示</label><small>下一局生效</small></div><select id="setCue"><option value="balanced">随机平衡（被试内）</option><option value="always">总是提示</option><option value="never">从不提示</option></select></div>' +
       '<div class="setting"><div><label for="setModality">意图提示模态</label><small>下一次提示生效</small></div><select id="setModality"><option value="av">视觉 + 听觉</option><option value="visual">仅视觉</option><option value="audio">仅听觉</option></select></div>' +
@@ -111,7 +111,7 @@
   function renderHelp() {
     const K = [
       ['D F J K / ← ↓ ↑ →', '四条轨道跟奏（也可以点击轨道底部）'],
-      ['Q / W / E', '回应观众应援：温柔 / 专注 / 燃起'],
+      ['Q / W / E', '研究者开局时回应观众应援：温柔 / 专注 / 燃起'],
       ['D+F / F+J / J+K', '用和弦回应同样的三种应援'],
       ['Space', '开始 100 秒演出；演出中按下 = 留一个 💗 心动时刻'],
       ['A', '自动演示（演出中按下 = 接管 / 交还）'],

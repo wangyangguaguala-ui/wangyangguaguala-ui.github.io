@@ -10,7 +10,7 @@ const scenario = process.argv[4] || 'full';
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const port = 9300 + Math.floor(Math.random() * 500);
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + port, '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=/tmp/uxr-chrome-' + port, '--window-size=1440,900', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(CHROME, ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--user-data-dir=/tmp/uxr-chrome-' + port, '--window-size=1440,900', 'about:blank'], { stdio: 'ignore' });
 let ws;
 try {
   let page;
@@ -37,10 +37,10 @@ try {
   if (process.env.FORCE_TIER) await ev('RP.perf.auto=false; RP.perf.set("' + process.env.FORCE_TIER + '")');
   await sleep(2500);
   await shot('01-idle'); logs.push('STATE idle ' + await state());
-  // 点一下空白处解锁音频 → 待机音乐（晨光序曲）响起，角色进入待机舞步
+  // 点试听解锁音频 → 待机音乐（晨光序曲）响起，角色进入待机舞步
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1250, y: 300, button: 'left', clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1250, y: 300, button: 'left', clickCount: 1 });
-  await sleep(5000); await shot('01b-ambient'); logs.push('STATE ambient ' + await state());
+  await ev('document.getElementById("preview").click()'); await sleep(2600); await shot('01b-ambient'); logs.push('STATE ambient ' + await state());
   await ev('RP.char3d.st.zoomT = 1.5; RP.panels.hideIntro()'); await sleep(2500); await shot('01c-zoom');
   await ev('RP.char3d.st.zoomT = 1; RP.panels.showIntro()'); await sleep(600);
   if (scenario === 'quick') {

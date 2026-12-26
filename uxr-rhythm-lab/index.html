@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#110c22">
-<title>[你的名字] · UXR Rhythm Lab｜和阳呱呱一起开一场 100 秒的小演出</title>
-<meta name="description" content="一个可以玩的用户研究作品集：在音乐律动里完成双通道刺激任务，实时把认知负荷、心流、情绪唤醒/效价、预期违背转成可解释的研究指标，并自动生成被试行为画像与假设卡。">
+<title>星光合奏夜 · 阳呱呱 Rhythm Lab</title>
+<meta name="description" content="和阳呱呱一起，弹一首从晨光到星夜的钢琴曲。可切换弦乐合奏，在演出回顾中了解节奏体验研究。">
 <!--
   ==================== 可替换信息（详细内容在 js/config.js） ====================
   姓名/昵称：[你的名字]
@@ -28,19 +28,19 @@
 <header class="topbar">
   <div class="brand">
     <span class="logo" aria-hidden="true"></span>
-    <div><b id="brandName">[你的名字]</b><small>UXR Rhythm Lab · 一场可以玩的用研作品集</small></div>
+    <div><b id="brandName">[你的名字]</b><small>RHYTHM LAB</small></div>
   </div>
   <div class="session" data-explain="实验流程：6 段风格、约 100 秒。5 次风格切换随机分配“有 / 无过渡提示”（被试内平衡），用来检验“切换后失误”是不是提示缺失造成的。">
     <span class="chip lab-only" id="chipMode">待机</span>
-    <span class="chip strong" id="chipStyle">Lo-fi 夜读</span>
-    <span class="chip mono" id="chipBpm">82 BPM</span>
+    <span class="chip strong" id="chipStyle">晨光序曲</span>
+    <span class="chip mono" id="chipBpm">76 BPM</span>
     <div class="segbar" id="segBar" aria-label="实验进度"></div>
     <span class="chip mono" id="chipTime">0:00</span>
   </div>
   <nav class="actions">
-    <button class="btn ghost" id="btnView" type="button" title="切换玩家视角 / 研究者视角">🔬 研究者视角<kbd>V</kbd></button>
+    <button class="btn ghost" id="btnView" type="button" title="切换玩家视角 / 研究者视角">研究者视角<kbd>V</kbd></button>
     <button class="btn ghost lab-only" id="btnGuide" type="button">⏱ 2 分钟导览<kbd>G</kbd></button>
-    <button class="btn ghost" id="btnDrawer" type="button">关于我 · 项目<kbd>P</kbd></button>
+    <button class="btn ghost" id="btnDrawer" type="button">项目与方法<kbd>P</kbd></button>
     <button class="btn primary" id="btnReport" type="button">演出回顾<kbd>R</kbd></button>
     <button class="btn icon" id="btnMute" type="button" title="静音（M）" aria-label="静音">🔊</button>
     <button class="btn icon mono" id="btnTier" type="button" title="画质：自动（L 切换）">AUTO</button>
@@ -137,6 +137,8 @@
   </div>
 </aside>
 
+<button type="button" class="btn" id="endFree" hidden>结束点歌</button>
+<div id="songs" hidden aria-label="自由点歌"></div>
 <div id="promptCard" class="prompt" hidden>
   <p class="pbadge">📣 观众应援</p>
   <div class="pk"><span class="picon" id="pIcon">🌙</span><div><b id="pLabel">温柔</b><small id="pHint">按 Q 或 D+F 和弦</small></div></div>
@@ -153,35 +155,35 @@
 <div id="marker" class="marker" hidden>💗 心动时刻 +1</div>
 
 <div class="keyhint" id="keyhint">
-  <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 跟着节拍按</span>
-  <span><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> 回应观众应援</span>
-  <span><kbd>Space</kbd> 开始 / 💗 心动</span>
-  <span><kbd>V</kbd> 研究者视角</span>
-  <span><kbd>H</kbd> 全部快捷键</span>
+  <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 音符落到琴键时按下，也可以直接点琴键</span>
+  <span class="challenge-only"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> 回应应援</span>
+  <span><kbd>Space</kbd> 记下喜欢的瞬间</span>
 </div>
-
+<button id="heartBtn" class="btn" type="button">♡ 记下此刻</button>
 <section id="intro" class="intro" aria-label="开始">
   <div class="intro-card">
-    <p class="eyebrow">🎤 Live · 100 秒小演出</p>
-    <h1>和阳呱呱一起，<br>开一场 100 秒的小演出</h1>
-    <p class="lead">从一首慢慢的晨光钢琴开始，再一路去霓虹街角、午夜公路，最后在星空下说晚安。</p>
-    <ul class="howto">
-      <li><b>跟着拍子按</b> <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd>，音符落到圈里就按，也可以点轨道</li>
-      <li><b>观众会举牌应援</b>，看牌子或听声音，按 <kbd>Q</kbd> 温柔 · <kbd>W</kbd> 专注 · <kbd>E</kbd> 燃起</li>
-      <li><b>喜欢某一刻</b>就按 <kbd>Space</kbd> 留个 💗；按错也没关系，不扣血，也不会失败</li>
-    </ul>
-    <div class="intro-actions">
-      <button class="btn primary big" id="btnStart" type="button">▶ 开始演出<kbd>Space</kbd></button>
-      <button class="btn ghost" id="btnDemo" type="button">👀 先看她自己演一遍<kbd>A</kbd></button>
-      <button class="btn ghost" id="btnFree" type="button">🎛 自由点歌<kbd>0</kbd></button>
+    <p class="overture">✦　PIANO CONCERT</p>
+    <h1>星光合奏夜</h1>
+    <p class="lead">和阳呱呱一起，从晨光弹到星夜。</p>
+    <div class="program">
+      <div class="parts" role="group" aria-label="选择编曲">
+        <button data-mix="ensemble" type="button" aria-pressed="true">钢琴与弦乐</button>
+        <button data-mix="solo" type="button" aria-pressed="false">钢琴独奏</button>
+      </div>
+      <button type="button" id="preview" aria-pressed="false"><span aria-hidden="true">♫</span> <span id="introMusic">试听</span></button>
     </div>
-    <p class="intro-music" id="introMusic">🎧 点一下页面任何地方，就能先听听开场音乐</p>
+    <p class="play-tip">音符落下时，按 <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 或轻点琴键。</p>
+    <p class="lab-only">本轮含观众应援，请按 Q / W / E 回应。</p>
+    <div class="intro-actions">
+      <button class="btn primary big" id="btnStart" type="button">▶　开始演出<kbd>Space</kbd></button>
+      <button class="btn ghost big" id="btnDemo" type="button">看演出</button>
+      <button class="btn ghost big" id="btnFree" type="button">自由点歌</button>
+    </div>
+    <p class="privacy">约 100 秒 · 操作数据仅在本机用于演出回顾</p>
     <div class="intro-foot">
-      <button class="link" id="btnIntroDrawer" type="button">关于我和我的用研项目 →<kbd>P</kbd></button>
+      <button class="link" id="btnIntroDrawer" type="button">研究方法</button>
       <span class="dot">·</span>
-      <button class="link" id="btnIntroGuide" type="button">我是面试官：看研究设计<kbd>G</kbd></button>
-      <span class="dot">·</span>
-      <span class="muted">建议戴耳机</span>
+      <button class="link" id="btnIntroGuide" type="button">两分钟导览 ↗</button>
     </div>
     <span id="introName" hidden>[你的名字]</span><span id="introTagline" hidden></span>
   </div>
@@ -209,7 +211,7 @@
 <div id="report" class="modal" hidden role="dialog" aria-modal="true" aria-label="演出回顾与试玩洞察摘要">
   <div class="sheet report-sheet">
     <div class="sheet-head">
-      <div><p class="eyebrow">Encore · 演出回顾</p><h2>这 100 秒，你是这样的玩家</h2><small id="repMeta"></small></div>
+      <div><p class="eyebrow">Encore · 演出回顾</p><h2>你的星光回忆</h2><small id="repMeta"></small></div>
       <div class="sheet-actions">
         <button class="btn primary" id="btnCopy" type="button">复制洞察摘要<kbd>C</kbd></button>
         <button class="btn ghost" id="btnExportMd" type="button">导出 .md<kbd>E</kbd></button>
@@ -240,7 +242,7 @@
   <button class="btn ghost" id="btnGuideClose" type="button">知道了<kbd>G</kbd></button>
 </div>
 
-<div id="loader" class="loader"><i></i><span id="loaderText">3D 角色加载中…（先用 2D 形象顶上）</span></div>
+<div id="loader" class="loader"><i></i><span id="loaderText">正在布置舞台…</span></div>
 <div id="srLive" class="sr-only" aria-live="polite"></div>
 
 <noscript><div class="noscript">这个作品集需要开启 JavaScript 才能运行。</div></noscript>
@@ -250,6 +252,7 @@
 <script src="js/core/util.js"></script>
 <script src="js/core/perf.js"></script>
 <script src="js/audio/engine.js"></script>
+<script src="js/audio/concert.js"></script>
 <script src="js/audio/sequencer.js"></script>
 <script src="js/game/notes.js"></script>
 <script src="js/game/dualtask.js"></script>

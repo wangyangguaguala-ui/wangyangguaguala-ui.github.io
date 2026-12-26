@@ -2,7 +2,7 @@
 (function (RP) {
   'use strict';
   const U = RP.util, bus = RP.bus, A = RP.audio, $ = U.el;
-  RP.settings = Object.assign({ adaptive: true, cueMode: 'balanced', modality: 'av', offset: 0, volume: 0.8, muted: false, view: 'play' }, U.store.get('settings', {}));
+  RP.settings = Object.assign({ adaptive: true, cueMode: 'balanced', modality: 'av', offset: 0, volume: 0.8, muted: false, view: 'play', arrangement: 'ensemble' }, U.store.get('settings', {}));
   RP.saveSettings = () => U.store.set('settings', RP.settings);
   const G = RP.game = { active: false, mode: 'idle', lastMode: 'session', lastBot: false, chord: null };
   const clock = { lastBeatT: 0, beatIdx: 0, bpm: 82 };
@@ -15,14 +15,19 @@
   };
 
   // ---------- 即时反馈音 ----------
+  bus.on('styleChange',e => { G.currentStyle = e.to; });
   bus.on('chord', (e) => { G.chord = e.chord; });
   bus.on('judge', (e) => {
     if (!A.ready) return;
     const t = A.now();
+    if (!RP.seq.challenge) {
+      if (e.grade !== 'miss') A.piano(t, e.note.pitch || RP.feedbackNote(e.lane), .56, .043);
+      return;
+    }
     if (e.grade === 'miss') A.thud(t);
     else A.pluck(t, RP.feedbackNote(e.lane), e.grade === 'perfect' ? 1 : e.grade === 'great' ? 0.8 : 0.6, (e.lane - 1.5) * 0.3, e.grade === 'perfect');
   });
-  bus.on('stray', (e) => { if (A.ready) A.tick(A.now(), (e.lane - 1.5) * 0.3); });
+  bus.on('stray', (e) => { if (A.ready) A.piano(A.now(), RP.feedbackNote(e.lane),.38,.026); });
   bus.on('promptResolved', (p) => {
     if (!A.ready) return;
     if (p.outcome === 'correct') A.swell(A.now(), (G.chord || RP.seq.style.chords[0]).notes);
@@ -37,15 +42,33 @@
     RP.settings.view = v === 'lab' ? 'lab' : 'play'; RP.saveSettings();
     document.body.classList.toggle('view-lab', RP.settings.view === 'lab');
     document.body.classList.toggle('view-play', RP.settings.view === 'play');
-    const b = $('btnView'); if (b) b.innerHTML = (RP.settings.view === 'lab' ? '🎤 玩家视角' : '🔬 研究者视角') + '<kbd>V</kbd>';
+    const b = $('btnView'); if (b) b.innerHTML = (RP.settings.view === 'lab' ? '玩家视角' : '研究者视角') + '<kbd>V</kbd>';
     RP.stage.resize();
-    if (!silent) RP.hud.toast(RP.settings.view === 'lab' ? '🔬 研究者视角' : '🎤 玩家视角', RP.settings.view === 'lab' ? '左边是实时研究指标，右边是音频可视化和研究日志；把鼠标移到虚线框上可以看到解释。' : '只留下分数和三颗宝石，专心享受演出～');
+    if (!silent && G.active) RP.hud.toast(RP.settings.view === 'lab' ? '🔬 研究者视角' : '🎤 玩家视角', RP.settings.view === 'lab' ? '左边是实时研究指标，右边是音频可视化和研究日志；把鼠标移到虚线框上可以看到解释。' : '切换视角不会改变本轮玩法。');
   };
   G.toggleView = function () { G.setView(RP.settings.view === 'lab' ? 'play' : 'lab'); };
   // 待机音乐：舒缓的晨光序曲，游戏没开始时也在轻轻放着
-  function ambient() { if (A.ready && !G.active && !RP.seq.running) { RP.seq.startAmbient(); const im = $('introMusic'); if (im) { im.textContent = '🎵 开场音乐在放了，准备好就按 Space 开始演出'; im.classList.add('on'); } } }
-  G.ambient = ambient;
-
+  function previewState(on) {
+    $('introMusic').textContent = on ? '停止试听' : '试听';
+    $('preview').setAttribute('aria-pressed', String(on));
+  }
+  async function preview() {
+    try {
+      await ensureAudio();
+      if (G.active) return;
+      if (RP.seq.running) {
+        RP.seq.stop(); A.releaseMusic(); previewState(false);
+      } else {
+        if (RP.settings.muted) G.toggleMute();
+        RP.seq.startAmbient(); previewState(true);
+      }
+    } catch (e) { RP.hud.toast('无法试听', e.message); }
+  }
+  function arrangement(id) {
+    RP.settings.arrangement = id === 'solo' ? 'solo' : 'ensemble';
+    document.querySelectorAll('[data-mix]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.mix===RP.settings.arrangement)));
+    RP.saveSettings();
+  }
   async function ensureAudio() {
     await A.init();
     A.setVolume(RP.settings.volume); A.setMuted(RP.settings.muted);
@@ -54,30 +77,44 @@
     opts = opts || {};
     try { await ensureAudio(); } catch (e) { RP.hud.toast('无法启动音频', String(e.message || e)); return; }
     if (RP.report.open) RP.report.hide(true);
+    if (RP.panels.drawerOpen) RP.panels.toggleDrawer(false);
+    if (RP.panels.guide) RP.panels.toggleGuide(false);
     RP.notes.reset(); RP.dual.reset(); RP.bot.reset(); RP.bot.on = !!opts.bot;
+    previewState(false); A.releaseMusic();
+    $('intro').inert = true;
     RP.seq.start(mode);
+    G.chord = null;
+    G.currentStyle = RP.seq.styleId;
+    G.hadBot = !!opts.bot;
+    document.body.classList.toggle('challenge', RP.seq.challenge);
+    $('endFree').hidden = $('songs').hidden = mode !== 'free';
+    $('promptCard').hidden = true;
+    RP.char3d.resetView();
     RP.metrics.begin(mode, RP.seq.t0);
     G.active = true; G.mode = mode; G.lastMode = mode; G.lastBot = !!opts.bot;
     clock.beatIdx = 0; clock.lastBeatT = RP.seq.t0; clock.bpm = RP.seq.bpm;
     document.body.classList.add('is-playing'); document.body.classList.remove('is-idle');
-    RP.panels.hideIntro();
+    RP.panels.hideIntro(); RP.stage.resize();
     RP.hud.setMode(opts.bot ? '自动演示' : mode === 'session' ? '演出中' : '自由点歌');
     bus.emit('log', { kind: 'sys', text: (opts.bot ? '自动演示（模拟玩家）' : '玩家') + '开始 · ' + (mode === 'session' ? '100 秒演出（6 段实验流程）' : '自由模式（1–5 切风格，Esc 结束）') + ' · 过渡提示：' + LABEL[RP.settings.cueMode] + ' · 提示模态：' + LABEL[RP.settings.modality] });
   };
   G.finish = function (why) {
     if (!G.active) return;
-    G.active = false; G.mode = 'ended';
+    G.active = false; G.mode = 'ended'; $('intro').inert = false;
+    $('endFree').hidden = $('songs').hidden = true;
+    $('cue').hidden = true; $('promptCard').hidden = true;
+    RP.metrics.playTime = RP.seq.elapsed();
     RP.metrics.finish();
+    RP.dual.active = null; RP.dual.pending.length = 0;
     document.body.classList.remove('is-playing');
     RP.hud.setMode('已结束');
     bus.emit('log', { kind: 'sys', text: why === 'abort' ? '本局提前结束，生成阶段性回顾' : '演出结束，正在生成回顾…' });
     setTimeout(() => { if (!RP.report.open && !G.active) RP.report.show(); }, why === 'abort' ? 300 : 1700);
-    setTimeout(ambient, why === 'abort' ? 1500 : 4200);   // 演出结束后，开场音乐重新轻轻响起
   };
-  G.abort = function () { if (!G.active) return; RP.seq.stop(); if (A.ready) A.crash(A.now(), 0.5); G.finish('abort'); };
+  G.abort = function () { if (!G.active) return; RP.seq.stop(); if (A.ready) A.releaseMusic(); G.finish('abort'); };
   G.toggleBot = function () {
     if (!G.active) { G.start('session', { bot: true }); return; }
-    RP.bot.on = !RP.bot.on; if (RP.bot.on) RP.bot.reset();
+    RP.bot.on = !RP.bot.on; if (RP.bot.on) { G.hadBot = true; RP.bot.reset(); }
     RP.hud.setMode(RP.bot.on ? '自动演示' : (G.mode === 'session' ? '演出中' : '自由点歌'));
     bus.emit('log', { kind: 'sys', text: RP.bot.on ? '自动演示接管' : '交还给玩家' });
   };
@@ -151,8 +188,18 @@
     $('btnMute').textContent = RP.settings.muted ? '🔇' : '🔊';
     $('btnMute').onclick = () => G.toggleMute();
     $('btnView').onclick = () => G.toggleView();
-    G.setView(RP.settings.view, true);
+    G.setView('play', true);
     $('btnTier').onclick = () => { G.cycleTier(); updateTierBtn(); };
+    arrangement(RP.settings.arrangement);
+    document.querySelectorAll('[data-mix]').forEach(b => b.onclick = () => arrangement(b.dataset.mix));
+    $('endFree').onclick = () => G.abort();
+    $('preview').onclick = preview;
+    $('heartBtn').onclick = () => RP.input.mark('mouse');
+    ['lofi','citypop','synthwave','breakbeat','dawn'].forEach((id,i) => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = (i+1)+' '+RP.config.styles[id].name;
+      b.onclick = () => G.style(id); $('songs').appendChild(b);
+    });
     $('btnStart').onclick = () => G.start('session');
     $('btnDemo').onclick = () => G.start('session', { bot: true });
     $('btnFree').onclick = () => G.start('free');
@@ -160,8 +207,7 @@
     bus.on('tierMode', updateTierBtn);
     updateTierBtn();
     window.addEventListener('resize', () => { clearTimeout(boot._rt); boot._rt = setTimeout(() => RP.stage.resize(), 120); });
-    // 首次交互即解锁音频（空按也有声音反馈）
-    const unlock = () => { if (!A.ready && !A.failed) ensureAudio().then(() => setTimeout(ambient, 60)).catch(() => {}); };
+    const unlock = () => { if (!A.ready && !A.failed) ensureAudio().catch(() => {}); };
     window.addEventListener('pointerdown', unlock, true); window.addEventListener('keydown', unlock, true);
     document.addEventListener('visibilitychange', () => {
       if (!A.ready) return;
@@ -172,11 +218,11 @@
     // 3D 懒加载 + 降级
     const loader = $('loader'), lt = $('loaderText');
     bus.on('char3d', (e) => {
-      if (e.state === 'ready') { document.body.classList.add('gl-ready'); lt.textContent = '3D 角色已就绪（' + e.ms + 'ms）· 拖拽旋转 / 滚轮缩放'; loader.classList.remove('fail'); setTimeout(() => loader.classList.add('done'), 2200); bus.emit('log', { kind: 'sys', text: '3D 角色加载完成 · ' + e.ms + 'ms' }); }
+      if (e.state === 'ready') { document.body.classList.add('gl-ready'); lt.textContent = '3D 角色已就绪（' + e.ms + 'ms）· 拖拽旋转 / 滚轮缩放'; loader.classList.remove('fail'); loader.classList.add('done'); bus.emit('log', { kind: 'sys', text: '3D 角色加载完成 · ' + e.ms + 'ms' }); }
       else if (e.state === 'failed') { loader.classList.add('fail'); lt.textContent = '3D 不可用（' + e.error + '），已降级为 2D 立绘'; setTimeout(() => loader.classList.add('done'), 5000); bus.emit('log', { kind: 'sys', text: '3D 降级：' + e.error }); }
     });
     if (RP.perf.weak) {
-      lt.textContent = '检测到省流 / 弱网：先用 2D 立绘，点这里加载 3D（约 2.2 MB）';
+      lt.textContent = '检测到省流 / 弱网：先用 2D 立绘，点这里加载 3D（约 2.9 MB）';
       loader.style.cursor = 'pointer'; loader.querySelector('i').style.animation = 'none';
       loader.onclick = () => { loader.onclick = null; lt.textContent = '3D 角色加载中…'; RP.char3d.load(); };
     } else {

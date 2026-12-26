@@ -147,3 +147,104 @@ body:not(.guide) [data-explain]:hover::after{display:none}
 
 /* 玩家视角下，开场卡片靠左，让出舞台中央给正在跳舞的阳呱呱 */
 @media (min-width:1100px){body.view-play .intro{place-items:center start;padding-left:max(24px,4vw)}body.view-play .intro-card{max-width:500px}}
+
+/* 音乐会首屏 */
+body.is-idle .playhud,body.is-idle .keyhint,body.is-idle.view-play .session,
+body.is-idle.view-play #btnReport,body.is-idle.view-play #btnTier,
+body:not(.challenge) .challenge-only,body:not(.is-playing) #heartBtn,
+.view-play .gems,.view-play .banner,.view-play .brand small{display:none}
+.view-play .topbar{padding:0 3.6vw;height:72px;background:none}
+.topbar .actions{margin-left:auto}
+.view-play .brand b{font-size:17px;letter-spacing:.1em;color:#fff3db}
+.view-play .brand small{display:block;font:10px Georgia,serif;letter-spacing:.14em;color:#dbc9eb}
+.view-play .logo{background:none;box-shadow:none;animation:none;color:#ffdcac;width:auto;height:auto}
+.view-play .logo:before{content:"♫";font:italic 34px Georgia,serif}
+.view-play .actions .btn{border-radius:20px;padding:0 15px;background:#241d4059}
+.view-play .actions .btn:hover{background:#ffffff24}
+.view-play .actions .primary{color:var(--ink);border-color:var(--line2)}
+.view-play .actions .icon{padding:0;width:42px}
+body.view-play .intro{place-items:center start;padding:0 0 0 8vw}
+body.view-play .intro-card{transform:none;background:none;box-shadow:none;backdrop-filter:none;border:none;padding:0;max-width:none}
+.overture{font:12px Georgia,serif;letter-spacing:.21em;color:#f7ce9d}
+.overture:after{content:"";display:inline-block;width:65px;height:1px;background:linear-gradient(90deg,#ffc997,transparent);vertical-align:middle;margin-left:16px}
+.view-play .intro h1{margin:14px 0 0;font-family:"Songti SC",STSong,serif;font-weight:800;font-size:clamp(48px,5.6vw,100px);letter-spacing:.04em;line-height:1.18;color:#fff4e7;text-shadow:0 2px 32px #e3acff40}
+.view-play .intro .lead{font-family:"Songti SC",STSong,serif;font-size:clamp(17px,1.45vw,24px);color:#f2d9df;letter-spacing:.08em;margin-top:12px}
+.program,.parts,#preview{display:flex;align-items:center}
+.program{margin:clamp(22px,5vh,56px) 0 20px;gap:15px}
+.parts{padding:4px;border-radius:28px;background:#0b0b2399;border:1px solid #d1baff42}
+.program button{font-size:14px;border:0;background:none;padding:9px 18px;color:#c5badf;border-radius:25px}
+.parts button[aria-pressed=true]{background:#665587;color:#fff9ec;box-shadow:inset 0 0 0 1px #f1daff55}
+.program button:hover{color:white;background-color:#ffffff20}
+#preview{gap:7px;padding:6px;color:#ffdbaf}
+#preview span:first-child{font-size:21px}
+#preview[aria-pressed=true] span:first-child{animation:logoPulse 1s infinite}
+.play-tip,.intro .lab-only{font-size:14px;color:#dbd1eb}
+.intro kbd{margin-left:3px;color:inherit}
+.intro .intro-actions{margin-top:20px;gap:10px;align-items:center}
+.intro-actions .btn{height:50px;border-radius:28px;font-size:14px}
+.intro-actions .primary{background:linear-gradient(110deg,#ffdfa7,#ffb8ae);color:#3f2140;box-shadow:0 5px 28px #ffad922b;padding:0 24px;font-size:16px}
+.intro-actions .primary kbd{margin-left:10px}
+.privacy{font-size:12px;color:#b9adcd;margin-top:15px}
+.view-play .intro-foot{position:fixed;bottom:32px;left:8vw;gap:16px}
+.intro-foot .link{text-decoration:none;letter-spacing:.04em}
+.view-play .score{width:auto;background:transparent;border:0;backdrop-filter:none!important}
+.view-play .score small{color:#d8cae6}
+.view-play .keyhint{color:#dbcfed;bottom:14px}
+#heartBtn{position:fixed;z-index:5;right:4vw;bottom:8vh;border-radius:28px;background:#392348b3;color:#ffdcdd}
+#songs{position:fixed;display:flex;flex-direction:column;gap:6px;z-index:6;top:34%;left:3vw}
+#songs .btn{background:#171233bb}
+.view-lab .intro{padding:0;z-index:5}
+.view-lab .intro-card{max-width:min(480px,100vw - 20px);max-height:80vh;overflow:auto}
+.view-lab .program{margin-top:12px}
+.view-play .cue{top:15%;left:auto;right:3vw;transform:none}
+body.guide .intro{display:none}
+@media(max-width:1050px){
+  body.view-play .intro{padding-left:5vw}
+  .intro-actions .btn{padding:0 14px}
+  .intro-actions kbd,.view-play #btnDrawer,.view-play .session .mono{display:none}
+}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+  body.view-play .intro{padding:0 8px;place-items:start center;top:49%;overflow:auto;pointer-events:auto}
+  .view-play .intro-card{text-align:center;width:100%}
+  .view-play .intro h1{font-size:clamp(34px,5.2vh,54px);margin-top:0}
+  .view-play .intro .lead{font-size:16px;margin-top:4px}
+  .program,.intro .intro-actions{justify-content:center;gap:6px;margin:1.8vh 0}
+  .intro-actions .btn{padding:0 12px;height:42px;font-size:13px}
+  .program button{padding:6px 12px;font-size:13px}
+  .play-tip{font-size:12px}
+  .privacy{margin-top:6px;font-size:11px}
+  .view-play .intro-foot{position:static;justify-content:center;margin:1.6vh 0}
+  .view-play .topbar{height:54px}
+  .view-play .intro .overture,.view-play .keyhint,.view-play .brand small,.actions kbd,#btnTier,.view-play.is-playing .brand{display:none}
+  .actions #btnView{display:flex;padding:0 10px;font-size:12px}
+  .view-play .playhud{top:6px;left:0}
+  .view-play .score b{font-size:19px}
+  #heartBtn{bottom:7px;right:12px;height:32px}
+  #songs{top:auto;bottom:42%;left:0;right:0;flex-direction:row;overflow:auto;padding:4px}
+  #songs .btn{font-size:11px;height:27px;padding:0 7px}
+  .view-play .cue{top:9%;right:1vw}
+}
+@media(max-height:650px) and (min-width:761px){
+  .view-play .overture,.view-play .intro-foot{display:none}
+  .view-play .intro h1{font-size:44px}
+  .intro .program,.intro .intro-actions{margin:12px 0}
+  .view-play .intro{overflow:auto;top:55px}
+}
+.compact-report .report-sheet{width:min(720px,100vw - 36px)}
+.compact-report #btnCopy,.compact-report #btnExportMd,.compact-report #btnExportJson{display:none}
+.souvenir{padding:30px 22px;background:radial-gradient(ellipse at 100% 0,#85608777,transparent 70%),#32284e;border-radius:22px}
+.souvenir h3{margin:16px 0 10px;font:700 28px "Songti SC",serif;color:#fff1d8}
+.souvenir p{color:#ebdaff}
+.moments{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.moments span{background:#ffffff11;padding:8px 14px;border-radius:20px;color:#ffdbb3}
+#endFree{position:fixed;bottom:8vh;left:3vw;z-index:6;background:#211b37}
+.ring{mask:none;-webkit-mask:none;background:none}
+.ring:before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),rgba(255,255,255,.08) 0);mask:radial-gradient(circle,transparent 24px,#000 25px)}
+body:not(.is-playing) .playhud{display:none}
+@media(max-width:760px){
+  #endFree{bottom:7px;height:32px}
+  .loader{top:35%;bottom:auto}
+  .sheet-actions{flex-wrap:wrap}
+  .sheet-head{padding:12px}
+  .view-play .actions #btnView{display:flex}
+}

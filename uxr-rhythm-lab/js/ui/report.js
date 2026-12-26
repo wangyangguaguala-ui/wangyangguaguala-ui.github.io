@@ -38,11 +38,12 @@
   RPT.show = function () {
     let d;
     try { d = RPT.data = RP.insights.build(); } catch (e) { console.error(e); RP.hud.toast('报告生成失败', String(e.message || e)); return; }
-    const C = RP.config.candidate, m = d.meta;
-    $('repMeta').textContent = m.when + ' · ' + m.mode + (m.bot ? '（自动演示）' : '') + ' · 时长 ' + U.fmtTime(m.dur) + (m.partial ? ' · 演出进行中（中途查看，音乐不中断）' : '') + ' · 作者 ' + C.name;
+    const m = d.meta;
+    $('repMeta').textContent = m.when + ' · ' + m.mode + (m.bot ? '（自动演示）' : '') + ' · 时长 ' + U.fmtTime(m.dur) + (m.partial ? ' · 演出进行中（中途查看，音乐不中断）' : '');
     const lab = RP.settings.view === 'lab';
+    $('report').classList.toggle('compact-report', !lab);
     $('repBody').innerHTML = playerSummary(d) +
-      '<details class="lab-details"' + (lab ? ' open' : '') + '><summary>🔬 研究者视角：这 100 秒里，我观察到了什么 <small>画像 · 时间轴 · 观察 → 假设 → 实验设计（给面试官看）</small></summary>' +
+      '<details class="lab-details"' + (lab ? ' open' : '') + '><summary>研究者视角　<small>行为记录 · 时间轴 · 研究假设</small></summary>' +
       '<div class="rep-grid">' +
         '<div class="persona"><div class="emoji">' + d.persona.emoji + '</div><p class="eyebrow">被试行为画像</p><h3>' + esc(d.persona.name) + '</h3><p>' + esc(d.persona.desc) + '</p><canvas id="radarCanvas" width="268" height="210"></canvas></div>' +
         '<div><div class="kpis">' + d.kpis.map((k) => '<div class="kpi"><small>' + esc(k.k) + '</small><b>' + esc(k.v) + '</b><em>' + esc(k.sub) + '</em></div>').join('') + '</div>' +
@@ -55,12 +56,11 @@
         d.cards.map((c, i) => '<div class="hcard" style="--hc:' + c.color + '"><div class="hc-top"><b>' + (i + 1) + '. ' + esc(c.title) + '</b><span>' + esc(c.ev) + '</span></div><dl>' +
           '<dt>观察</dt><dd class="obs">' + esc(c.obs) + '</dd><dt>假设</dt><dd>' + esc(c.hyp) + '</dd><dt>实验</dt><dd>' + esc(c.exp) + '</dd><dt>追问</dt><dd>' + esc(c.probe) + '</dd><dt>建议</dt><dd>' + esc(c.design) + '</dd></dl></div>').join('') +
       '</div></div>' +
-      '<div class="rep-section"><h4>研究局限</h4><p class="limits">' + esc(RP.config.limits) + '</p></div></details>' +
-      '<div class="rep-section"><h4>联系我</h4><div class="contact"><span>✉️ ' + esc(C.contact.email) + '</span><span>🐙 ' + esc(C.contact.github) + '</span><span>🔗 ' + esc(C.contact.portfolio) + '</span></div></div>';
+      '<div class="rep-section"><h4>研究局限</h4><p class="limits">' + esc(RP.config.limits) + '</p></div></details>';
     $('report').hidden = false; RPT.open = true;
     const draw = () => requestAnimationFrame(() => { try { drawRadar(d); drawTimeline(); } catch (e) { console.warn(e); } });
     const det = document.querySelector('#repBody .lab-details');
-    if (det) det.addEventListener('toggle', () => { if (det.open && !det._drawn) { det._drawn = true; draw(); } });
+    if (det) det.addEventListener('toggle', () => { $('report').classList.toggle('compact-report', !det.open); if (det.open && !det._drawn) { det._drawn = true; draw(); } });
     if (lab) { det._drawn = true; draw(); }
   };
 
@@ -74,13 +74,25 @@
     const proto = RP.seq.protocol || RP.config.protocol, segs = {};
     J.forEach((j) => { if (j.seg == null) return; const s = segs[j.seg] || (segs[j.seg] = { n: 0, h: 0 }); s.n++; if (j.grade !== 'miss') s.h++; });
     let best = null; Object.keys(segs).forEach((k) => { const s = segs[k]; if (s.n >= 5 && (!best || s.h / s.n > best.acc)) best = { seg: +k, acc: s.h / s.n }; });
-    const bestName = best && proto[best.seg] ? proto[best.seg].label : null;
+    const bestName = M.mode==='session' && best && proto[best.seg] ? proto[best.seg].label : null;
     const hearts = M.marks.length, score = RP.hud.score || 0;
     const lines = [];
     if (bestName) lines.push('你在「' + bestName + '」最稳，命中 ' + Math.round(best.acc * 100) + '%。');
     if (PR.length) lines.push('观众应援回应对了 ' + pc + ' / ' + PR.length + ' 次' + (pa >= 0.8 ? '，台下很买账～' : '。'));
-    if (M.maxCombo >= 20) lines.push('最长连击 ' + M.maxCombo + '，那一段像开了挂。');
+    if (M.maxCombo >= 20) lines.push('最长连击 ' + M.maxCombo + '，那一段配合得真好。');
     if (hearts) lines.push('你留下了 ' + hearts + ' 个 💗，阳呱呱会记得这些时刻。');
+    if (!RP.seq.challenge) {
+      const title = d.meta.bot ? '阳呱呱的独家演出' : hits ? '我们一起弹响了 ' + hits + ' 个音符' : '谢谢你来听琴';
+      if (d.meta.bot) {
+        lines.length = 0;
+        lines.push('这场演出含自动演奏。想亲自试试？关闭回顾，选好编曲后点「开始演出」。');
+      }
+      const spots = M.marks.slice(0,5).map(m => U.fmtTime(m.t) + '　' + RP.seq.styles[m.style].name);
+      return '<div class="souvenir"><p class="overture">✦　ENCORE</p><h3>' + title + '</h3><p>' +
+        esc(lines.join('') || '从一颗星开始，下次也一起弹吧。') +
+        '</p><div class="moments">' + (spots.length ? spots.map(x=>'<span>♡　'+esc(x)+'</span>').join('') :
+          '<span>最长连击　'+M.maxCombo+'</span><span>点亮星光　'+score.toLocaleString()+'</span>') + '</div></div>';
+    }
     if (!lines.length) lines.push('按 Space 开始一场完整的演出，结束后这里会写下你的高光时刻。');
     return '<div class="player-sum">' +
       '<div class="grade"><div><b>' + g[0] + '</b><span>' + g[1] + '</span><small>' + esc(g[2]) + '</small></div></div>' +

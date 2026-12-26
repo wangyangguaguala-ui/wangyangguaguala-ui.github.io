@@ -82,13 +82,13 @@
       release: { label: '燃起', en: 'Release', key: 'E', chord: [2, 3], chordLabel: 'J+K', color: '#ffa063', icon: '🔥', cue: '观众举起荧光棒，想一起嗨' }
     },
 
-    // 四种音乐风格：BPM / 调式 / 鼓型 / 色板 / 编舞 / 情绪基调
+    // 五种音乐风格：BPM / 调式 / 鼓型 / 色板 / 编舞 / 情绪基调
     styles: {
-      // 开场：温柔的电钢琴 + 黑胶底噪，鼓组一层层进来，先让人放松、想玩
+      // 开场：钢琴独奏渐入弦乐，合奏分层见 concert.js
       dawn: {
         id: 'dawn', name: '晨光序曲', en: 'Morning Prelude', bpm: 76, swing: 0.12, mood: 'soothe', valence: 0.45, arousal: 0.08,
-        drumDensity: 0.2, density: 0.62, melDensity: 0.72, sixteenth: false, seed: 7, dance: 'sway', fill: false,
-        root: 5, scale: [0, 2, 4, 5, 7, 9, 11], melRange: [65, 81],
+        drumDensity: 0.2, density: 0.62, sixteenth: false, seed: 7, dance: 'sway', fill: false,
+        melRange: [65, 81],
         palette: { bg1: '#191334', bg2: '#4b3a70', accent: '#ffd29e', glow: '#ffb0cc', warm: '#ffe3b8' },
         chords: [
           { name: 'Fmaj7', q: 'maj', notes: [53, 57, 60, 64], bass: 41 },
@@ -97,17 +97,14 @@
           { name: 'B♭maj7', q: 'maj', notes: [53, 57, 58, 62], bass: 46 }
         ],
         kick:  [.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, .38, 0, 0, 0, 0, 0],
-        snare: [0, 0, 0, 0, .55, 0, 0, 0, 0, 0, 0, 0, .55, 0, 0, 0], snareType: 'rim',
+        snare: [0, 0, 0, 0, .55, 0, 0, 0, 0, 0, 0, 0, .55, 0, 0, 0],
         hat:   [.16, 0, .1, 0, .16, 0, .1, .06, .16, 0, .1, 0, .16, 0, .1, 0],
         ohat: null,
-        bass:  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        bassType: 'sine', bassLen: 10, leadType: 'keys', leadVol: 0.11, leadLen: 3.2, padType: 'soft', padVol: 0.075, vinyl: 0.05,
-        build: { bass: 1, kick: 2, hat: 3, snare: 4 }
       },
       lofi: {
         id: 'lofi', name: 'Lo-fi 夜读', en: 'Lo-fi Night', bpm: 82, swing: 0.16, mood: 'soothe', valence: 0.2, arousal: 0.15,
-        drumDensity: 0.3, density: 0.62, melDensity: 0.8, sixteenth: false, seed: 11, dance: 'sway', fill: false,
-        root: 2, scale: [0, 2, 3, 5, 7, 9, 10], melRange: [64, 79],
+        drumDensity: 0.3, density: 0.62, sixteenth: false, seed: 11, dance: 'sway', fill: false,
+        melRange: [64, 79],
         palette: { bg1: '#120e2a', bg2: '#2d2357', accent: '#9fb8ff', glow: '#7d7cff', warm: '#c9a7ff' },
         chords: [
           { name: 'Dm9', q: 'min', notes: [53, 57, 60, 64], bass: 38 },
@@ -119,13 +116,11 @@
         snare: [0, 0, 0, 0, .8, 0, 0, 0, 0, 0, 0, 0, .8, 0, 0, 0],
         hat:   [.35, 0, .25, 0, .35, 0, .25, .15, .35, 0, .25, 0, .35, 0, .25, 0],
         ohat: null,
-        bass:  [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0],
-        bassType: 'sine', bassLen: 6, leadType: 'keys', leadVol: 0.09, leadLen: 2.4, padType: 'warm', padVol: 0.08, vinyl: 0.04
       },
       citypop: {
         id: 'citypop', name: 'City Pop 霓虹', en: 'Neon City Pop', bpm: 104, swing: 0.05, mood: 'release', valence: 0.65, arousal: 0.5,
-        drumDensity: 0.6, density: 0.74, melDensity: 0.95, sixteenth: true, seed: 23, dance: 'step', fill: true,
-        root: 5, scale: [0, 2, 4, 5, 7, 9, 11], melRange: [65, 81],
+        drumDensity: 0.6, density: 0.74, sixteenth: true, seed: 23, dance: 'step', fill: true,
+        melRange: [65, 81],
         palette: { bg1: '#1d0f33', bg2: '#5e2363', accent: '#ff8fd0', glow: '#ffb36b', warm: '#ff9bb3' },
         chords: [
           { name: 'B♭maj7', q: 'maj', notes: [58, 62, 65, 69], bass: 34 },
@@ -137,13 +132,11 @@
         snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
         hat:   [.4, .15, .4, .15, .4, .15, .4, .15, .4, .15, .4, .15, .4, .15, .4, .3],
         ohat:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
-        bass:  [1, 0, 0, 8, 0, 0, 1, 0, 1, 0, 0, 5, 0, 0, 8, 0],
-        bassType: 'sawtooth', bassLen: 1.5, leadType: 'square', leadVol: 0.045, leadLen: 1.4, padType: 'bright', padVol: 0.07
       },
       synthwave: {
         id: 'synthwave', name: 'Synthwave 追光', en: 'Synthwave Drive', bpm: 120, swing: 0, mood: 'focus', valence: -0.05, arousal: 0.65,
-        drumDensity: 0.7, density: 0.78, melDensity: 0.85, sixteenth: false, seed: 37, dance: 'drive', fill: true,
-        root: 9, scale: [0, 2, 3, 5, 7, 8, 10], melRange: [64, 81],
+        drumDensity: 0.7, density: 0.78, sixteenth: false, seed: 37, dance: 'drive', fill: true,
+        melRange: [64, 81],
         palette: { bg1: '#0b0f2b', bg2: '#1b2a6b', accent: '#5ee7ff', glow: '#ff4fd8', warm: '#ff6fa8' },
         chords: [
           { name: 'Am', q: 'min', notes: [57, 60, 64], bass: 33 },
@@ -155,13 +148,11 @@
         snare: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
         hat:   [0, 0, .4, 0, 0, 0, .4, 0, 0, 0, .4, 0, 0, 0, .4, 0],
         ohat:  [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0],
-        bass:  [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 8, 0],
-        bassType: 'sawtooth', bassLen: 1.6, leadType: 'sawtooth', leadVol: 0.038, leadLen: 1.8, padType: 'bright', padVol: 0.08
       },
       breakbeat: {
         id: 'breakbeat', name: 'Breakbeat 释放', en: 'Breakbeat Rush', bpm: 132, swing: 0.04, mood: 'release', valence: 0.35, arousal: 0.9,
-        drumDensity: 0.9, density: 0.72, melDensity: 0.7, sixteenth: true, seed: 53, dance: 'hype', fill: true,
-        root: 4, scale: [0, 2, 3, 5, 7, 9, 10], melRange: [64, 83],
+        drumDensity: 0.9, density: 0.72, sixteenth: true, seed: 53, dance: 'hype', fill: true,
+        melRange: [64, 83],
         palette: { bg1: '#1f0b12', bg2: '#5a1730', accent: '#ffb347', glow: '#ff5a5f', warm: '#ffd36e' },
         chords: [
           { name: 'Em7', q: 'min', notes: [52, 55, 59, 62], bass: 28 },
@@ -173,8 +164,6 @@
         snare: [0, 0, 0, 0, 1, 0, 0, .35, 0, .3, 0, 0, 1, 0, 0, .4],
         hat:   [.5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .25],
         ohat: null,
-        bass:  [1, 0, 0, 1, 0, 0, 8, 0, 0, 0, 1, 0, 5, 0, 8, 0],
-        bassType: 'square', bassLen: 1.2, leadType: 'square', leadVol: 0.04, leadLen: 1.2, padType: 'bright', padVol: 0.06
       }
     },
 

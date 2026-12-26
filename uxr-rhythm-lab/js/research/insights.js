@@ -70,6 +70,9 @@
       ['克制', 1 - U.clamp(strayRate / 30, 0, 1)]
     ];
 
+    // 未出现过双任务时，不给缺失的多任务表现虚构分数。
+    if (!PR.length) traits.splice(2,2,['命中比例',n ? acc : 0],['连击占比',n ? M.maxCombo/n : 0]);
+
     // ---------- 画像 ----------
     let pk = 'adapter';
     if (n < 12) pk = 'pilot';
@@ -162,11 +165,23 @@
     });
     cards.sort((a, b) => b.s - a.s);
     const top = cards.slice(0, 3);
+    if (!S.challenge && n && !RP.game.hadBot) {
+      const first = hits.length ? '首次命中在第 ' + hits[0].t.toFixed(1) + ' 秒。' : '本局没有命中记录。';
+      top.unshift({
+        key:'opening', color:'#ffcc98', title:'什么让人想加入演奏？',
+        obs:first + '主动标记 ' + M.marks.length + ' 次。玩家选择了' + (S.arrangement==='solo' ? '钢琴独奏' : '钢琴与弦乐') + '。',
+        hyp:'开场的旋律和音色可能影响跟奏意愿。只听不按也可能是主动选择。',
+        exp:'固定音量、速度和谱面，随机平衡两版编曲的播放顺序。比较主动再玩意愿，结合首次跟奏和访谈解释差异。',
+        probe:M.marks.length ? '你在 ' + U.fmtTime(M.marks[0].t) + ' 留了标记。那一刻吸引你的是什么？' : '开头你更想听一会儿，还是马上弹？当时有什么让你犹豫？',
+        design:'结合访谈决定是否延长试听或提前展示琴键。', ev:'访谈线索 · 单局自选'
+      });
+      top.splice(3);
+    }
     if (top.length < 3) top.push({
       key: 'pilot', s: 0, color: '#bcaedc', title: '数据不足 → 先做预实验',
-      obs: '本次有效试次 ' + n + ' 个、意图提示 ' + PR.length + ' 次，不够支持稳定的结论。',
+      obs: '本轮记录了 ' + n + ' 个音符。单局表现只能作为后续访谈的线索。',
       hyp: '目前的模式可能只是噪声；预实验的目的，是检验任务难度和指标本身是否灵敏。',
-      exp: '完整跑一次 100 秒流程（或看模拟被试演示），确认每个条件都有 ≥ 10 个试次，再进入正式实验。',
+      exp: '先比较新手与熟悉音游的玩家在开场和首次加速时的表现，结合回访判断难度是否合适。',
       probe: '刚才哪个部分让你最困惑？',
       design: '在正式研究前，先用 3–5 名被试跑预实验来校准任务难度。', ev: '证据：不足'
     });
@@ -180,7 +195,8 @@
     });
 
     // ---------- 观察 ----------
-    const findings = [];
+    const findings = ['<b>解读提示</b>　心流与负荷是根据游戏事件估算的指标，情绪和失误原因需要结合访谈确认。'];
+    if (RP.game.hadBot) findings.push('<b>含模拟操作</b>　仅供演示，不纳入真实玩家分析。');
     if (n) findings.push('<b>主任务</b>：' + n + ' 个音符，命中率 ' + pct(acc) + '（Perfect ' + grades.perfect + ' / Great ' + grades.great + ' / Good ' + grades.good + ' / Miss ' + grades.miss + '），平均偏差 ' + ms(mabs) + '，系统偏差 ' + ms(bias, true) + '。');
     findings.push('<b>心流</b>：平均 ' + Math.round(flowAvg) + '，峰值 ' + Math.round(M.peakFlow) + '，在心流区（≥70）停留 ' + M.flowTime.toFixed(1) + ' 秒' + (dur ? '（占 ' + pct(M.flowTime / dur) + '）' : '') + '。');
     if (postAll.length) findings.push('<b>风格切换</b>：切换后 2 秒失误率，无提示 ' + pct(missU) + ' / 有提示 ' + pct(missC) + '，基线 ' + pct(missB) + '。');
@@ -190,7 +206,7 @@
     if (causes.length) findings.push('<b>失误归因</b>：' + causes.slice(0, 3).map((c) => c.label + ' ' + c.n).join('，') + '。');
     if (bins.some((b) => b.n)) findings.push('<b>负荷分层</b>：' + bins.filter((b) => b.n).map((b) => b.label + '负荷 ' + pct(b.acc) + '（n=' + b.n + '）').join('，') + '。');
     if (M.marks.length) findings.push('<b>自我标记时刻</b>：' + M.marks.slice(0, 6).map((m) => U.fmtTime(m.t) + (m.sinceSwitch != null && m.sinceSwitch < 3 ? '（切换后 ' + m.sinceSwitch.toFixed(1) + 's）' : m.inPrompt ? '（提示中）' : '')).join('、') + '。这是事后访谈的锚点。');
-    if (M.spontaneous.length) findings.push('<b>自发意图表达</b>：没有提示时也主动按了 ' + M.spontaneous.length + ' 次意图键，说明玩家想“表达情绪”，不只是“完成任务”。');
+    if (M.spontaneous.length) findings.push('<b>自发意图表达</b>：没有提示时也主动按了 ' + M.spontaneous.length + ' 次意图键，可以追问当时的操作意图。');
 
     const kpis = [
       { k: 'Flow 心流', v: Math.round(flowAvg), sub: '峰值 ' + Math.round(M.peakFlow) + ' · 心流区 ' + M.flowTime.toFixed(0) + 's' },
@@ -203,10 +219,11 @@
       { k: '自我标记', v: M.marks.length, sub: '空按 ' + M.strays.length + ' 次' }
     ];
 
+    const condition = (S.challenge ? '双任务' : '轻松跟奏') + ' · ' + (S.arrangement === 'solo' ? '钢琴独奏' : '钢琴与弦乐');
     const meta = {
       name: C.name, role: C.role, when: new Date().toLocaleString('zh-CN', { hour12: false }),
-      mode: ({ session: '100 秒演出', free: '自由点歌' })[M.mode] || '—', bot: !!(RP.bot && RP.bot.on), dur: dur, partial: S.running,
-      settings: Object.assign({}, RP.settings), tier: RP.perf.tier
+      mode: (({ session: '100 秒演出', free: '自由点歌' })[M.mode] || '—') + ' · ' + condition, bot: !!RP.game.hadBot, dur: dur, partial: M.active,
+      settings: Object.assign({}, S.initialSettings || RP.settings), tier: RP.perf.tier
     };
     const data = { meta: meta, persona: persona, traits: traits, kpis: kpis, findings: findings, cards: top, byIntent: byIntent, byStyle: byStyle, causes: causes, grades: grades, flowAvg: flowAvg };
     data.md = toMarkdown(data);
@@ -218,7 +235,7 @@
     const C = RP.config.candidate, L = [];
     L.push('# 本次试玩洞察摘要 · UXR Rhythm Lab');
     L.push('');
-    L.push('> 候选人：' + C.name + ' ｜ 目标岗位：' + C.role);
+    if (!C.name.startsWith('[')) L.push('> 候选人：' + C.name + ' ｜ 目标岗位：' + C.role);
     L.push('> 生成时间：' + d.meta.when + ' ｜ 模式：' + d.meta.mode + (d.meta.bot ? '（模拟被试）' : '') + ' ｜ 时长：' + U.fmtTime(d.meta.dur) + (d.meta.partial ? ' ｜ 中途生成' : ''));
     L.push('');
     L.push('## 被试行为画像');
@@ -247,11 +264,9 @@
     L.push('## 研究局限');
     L.push(RP.config.limits);
     L.push('');
-    L.push('## 联系我');
-    L.push('- 邮箱：' + C.contact.email);
-    L.push('- GitHub：' + C.contact.github);
-    L.push('- 作品集：' + C.contact.portfolio);
-    L.push('');
+    for (const contact of Object.values(C.contact)) {
+      if (contact && !contact.startsWith('[')) L.push(contact);
+    }
     L.push('_由 UXR Rhythm Lab 自动生成：行为数据只用来提出假设，结论需要访谈和实验验证。_');
     return L.join('\n');
   }
@@ -261,7 +276,7 @@
     const step = Math.max(1, Math.floor(M.series.length / 600));
     return JSON.stringify({
       generator: 'UXR Rhythm Lab', version: 1, candidate: RP.config.candidate.name, generatedAt: new Date().toISOString(),
-      mode: M.mode, bot: !!(RP.bot && RP.bot.on), settings: RP.settings, durationSec: +M.playTime.toFixed(2),
+      mode: M.mode, bot: !!RP.game.hadBot, challenge: !!RP.seq.challenge, settings: RP.seq.initialSettings || RP.settings, durationSec: +M.playTime.toFixed(2),
       switches: RP.seq.switches.map((s) => Object.assign({}, s, { t: +(s.t - M.t0).toFixed(3) })),
       prompts: RP.dual.history.map((p) => ({ intent: p.intent, congruent: p.congruent, modality: p.modality, outcome: p.outcome, rt: p.rt, given: p.given, via: p.via, shownAt: p.shownAt != null ? +(p.shownAt - M.t0).toFixed(3) : null })),
       judges: M.judges.map((j) => Object.assign({}, j, { at: undefined })), strays: M.strays, marks: M.marks, clues: M.clues, spontaneous: M.spontaneous,
