@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
 const read = name => readFileSync(new URL('../'+name,import.meta.url),'utf8');
-const app=read('app.js');
+const app=read('app.js'),activities=read('activities.js');
 const result=vm.runInNewContext(read('campus.js')+
  '\nconst walls=campus[3],groups=campus[1],PI=Math.PI,friends={offset:0,room:{players:new Map()}};'+
  app.slice(app.indexOf('const WORLD='),app.indexOf('function geometry'))+
@@ -10,6 +10,7 @@ const result=vm.runInNewContext(read('campus.js')+
  app.slice(app.indexOf('const presets'),app.indexOf('function hint'))+
  app.slice(app.indexOf('function groundAt'),app.indexOf('function pan'))+`
 (() => {
+ ${activities.slice(activities.indexOf('const RACE_POS='),activities.indexOf('let total='))}
  const bad=[],neighborsBad=[];
  for(let i=1;i<presets.length;i++){
   for(const delta of [0,1.16,-1.16,2.32,-2.32,3.48,-3.48,4.64,-4.64]){
@@ -48,8 +49,10 @@ const result=vm.runInNewContext(read('campus.js')+
   [[1170,-203],[1300,-203]],[[1226,-295],[1226,-195]],[[1200,-127],[1255,-127]],
   [[846,310],[1033,326]],[[870,310],[1315,310]],[[1141,170],[1141,282]],[[870,383],[960,383]],[[1105,383],[1180,383]]
  ];
+ const lap=Array.from({length:CHECKPOINT_COUNT},(_,i)=>checkpointPos(i));
+ paths.push([RACE_POS,...lap].map(p=>[p.x,p.z]));
  const crossPaths=[[[185,360],[160,360]],[[844,324],[870,324]],[[498,32],[498,-60]]];
- const barriers=[[202,267],[707,156],[826,301],[521,498],[636,324]].map(p=>!free(...p));
+ const barriers=[ [421,348],[202,267],[707,156],[826,301],[521,498],[636,324]].map(p=>!free(...p));
  for(const {gate,entry} of CAMPUSES){
   const [startX,startZ]=presets[entry][2];
   neighborPaths.push([[startX,startZ],[gate.x,gate.z]]);
@@ -61,9 +64,12 @@ const result=vm.runInNewContext(read('campus.js')+
  const water=[[-61,419],[-134,413],[-97,350],[517,-213],[1037,-190],[1033,355],[-84,19],[-125,508],[1092,510]].map(p=>free(...p));
  const buildings=[[-95,286],[14,-276],[344,-277],[916,-157],[1262,382],[1033,450]].map(p=>free(...p));
  const ground=[groundAt(-95,510),groundAt(244,-244),groundAt(-263,-60),groundAt(650,330),groundAt(633,90)];
- return {bad,neighborsBad,hits:sample(paths),neighborHits:sample(neighborPaths),crossHits:sample(crossPaths),barriers,water,buildings,ground}
+ return {lap,RACE_POS,bad,neighborsBad,hits:sample(paths),neighborHits:sample(neighborPaths),crossHits:sample(crossPaths),barriers,water,buildings,ground}
 })()
 `);
+assert.equal(result.lap.length,16);
+assert.deepEqual(result.lap.at(-1),result.RACE_POS);
+for(const {x,z} of result.lap)assert.ok(Math.abs(Math.hypot(x-705,Math.max(0,Math.abs(z-405)-28))-30)<.001);
 assert.equal(result.bad.length,0,JSON.stringify(result.bad));
 assert.equal(result.neighborsBad.length,0,JSON.stringify(result.neighborsBad));
 assert.equal(result.hits.length,0,JSON.stringify(result.hits));

@@ -6,7 +6,7 @@ function campusRoom(onPlayers,onStatus){
  const id=roomToken(),enc=new TextEncoder(),dec=new TextDecoder();
  const players=new Map(),lastSeq=new Map();
  const listeners=new Set();let eventSeq=0;const events=new Map();
- let channel,code='',phase='offline',pose,seq=0,revision=0,dirty=true,last=0;
+ let joinedAt=0,channel,code='',phase='offline',pose,seq=0,revision=0,dirty=true,last=0;
  function change(s){if(phase!==s){phase=s;onStatus(s)}}
  function clear(){
   players.clear();lastSeq.clear();events.clear();onPlayers(players,true)
@@ -35,6 +35,14 @@ function campusRoom(onPlayers,onStatus){
    if(net!==channel||!p||p.id===id||typeof p.id!=='string'||!/^[\da-f]{32}$/.test(p.id))return;
    if(p.event){
     if(!Number.isSafeInteger(p.seq)||p.seq<=(events.get(p.id)||0)||!Number.isFinite(p.time)||Math.abs(Date.now()-p.time)>30000)return;
+    if(p.position&&valid(p.position)&&Number.isSafeInteger(p.positionSeq)&&p.positionSeq>(lastSeq.get(p.id)||0)){
+     const old=players.get(p.id);
+     if(!old&&players.size>=15)return;
+     lastSeq.set(p.id,p.positionSeq);
+     players.set(p.id,{...p.position,id:p.id,joinedAt:p.joinedAt,seen:Date.now()});
+     if(!old)dirty=true;
+     onPlayers(players,!old||old.profile.name!==p.position.profile.name)
+    }
     events.set(p.id,p.seq);for(const fn of listeners)fn(p.id,p.event);return
    }
    if(p.bye){if(players.delete(p.id))onPlayers(players,true);return}
@@ -48,7 +56,7 @@ function campusRoom(onPlayers,onStatus){
  }
  async function start(token){
   leave();if(!/^[a-f0-9]{32}$/.test(token))return;
-  const gen=revision;code=token;change('joining');
+  const gen=revision;joinedAt=Date.now();code=token;change('joining');
   try{
    const raw=Uint8Array.from(token.match(/../g),s=>parseInt(s,16));
    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
@@ -69,7 +77,10 @@ function campusRoom(onPlayers,onStatus){
      dirty=true;change('online')
     })
    });
-   client.on('message',(t,data)=>{if(t===topic)receive(net,data)});
+   let inbox=Promise.resolve();
+   client.on('message',(topicName,data)=>{
+    if(topicName===topic)inbox=inbox.then(()=>receive(net,data))
+   });
    client.on('error',()=>{if(net===channel)change('retry')});
    client.on('close',()=>{if(net===channel){clear();change('retry')}})
   }catch{if(gen===revision)change('failed')}
@@ -83,17 +94,18 @@ function campusRoom(onPlayers,onStatus){
   if(!pose||!dirty&&Date.now()-last<3600)return;
   dirty=false;last=Date.now();
   try{
-   const packet=await seal(net.key,{id,seq:++seq,time:last,...pose});
+   const packet=await seal(net.key,{id,seq:++seq,time:last,joinedAt,...pose});
    if(channel===net&&net.client.connected)net.client.publish(net.topic,packet,{qos:0,retain:false})
   }catch{dirty=true}
  },140);
  addEventListener('pagehide',leave);
- return {id,onEvent(fn){listeners.add(fn)},async send(event){
+ return {id,get joinedAt(){return joinedAt},onEvent(fn){listeners.add(fn)},async send(event,position){
   const net=channel;if(!net||phase!=='online')return false;
-  const packet=await seal(net.key,{id,seq:++eventSeq,time:Date.now(),event});
-  if(packet.length>400000)return false;
-  if(channel!==net)return false;
-  net.client.publish(net.topic,packet,{qos:1,retain:false});return true
+  try{
+   const packet=await seal(net.key,{id,seq:++eventSeq,time:Date.now(),event,position,positionSeq:position?++seq:undefined,joinedAt});
+   if(packet.length>400000||channel!==net||phase!=='online'||!net.client.connected)return false;
+   net.client.publish(net.topic,packet,{qos:1,retain:false});return true
+  }catch{return false}
  },start,leave,players,get phase(){return phase},get code(){return code},pose(p){
   if(!pose||pose.profile!==p.profile||pose.wave!==p.wave||pose.x!==p.x||pose.z!==p.z||pose.yaw!==p.yaw||pose.speed!==p.speed)dirty=true;
   pose=p

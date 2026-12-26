@@ -364,9 +364,9 @@ const presets=[
  ['南大门',[424,4.4,502,0,.076,42],[424,527,0,.046],[424,6,503]],
  ['大剧院',[351,8,454,.65,.31,95],[386,485,.83,.14],[351,21,454]],
  ['世纪广场',[424,5,319,-.5,.51,109],[424,354,0,.085],[424,12,326]],
- ['图书馆',[424,16,265,.38,.185,126],[422,348,-.02,.2],[424,47,261]],
+ ['图书馆',[424,16,265,.38,.185,126],[421,352,0,.2],[424,47,261]],
  ['2 号楼',[540,7,325,1.25,.41,108],[592,324,PI/2,.13],[551,23,343]],
- ['万人体育场',[705,1,405,.61,.65,149],[720,431,1.21,.095],[707,6,409]],
+ ['万人体育场',[705,1,405,.61,.65,149],[735,405,0,.095],[707,6,409]],
  ['宝铎楼',[636,10.2,324,1.51,.15,60],[683,324,PI/2,.02],[636,27,324]],
  ['东门',[826,2,324,1.85,.15,39],[844,329,PI/2,.04],[826,6,324]],
  ['北大门',[424,2.2,156,2.95,.17,47],[430,137,PI,.04],[424,6,156]],
@@ -433,6 +433,7 @@ function hint(){
 let statusTimer;
 function toast(s){$('status').innerText=s;$('status').style.opacity=1;clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('status').style.opacity=0,1900)}
 function fly(to,instant=false){
+ activities?.onTravel();
  const from={...pos};to.a=from.a+Math.atan2(Math.sin(to.a-from.a),Math.cos(to.a-from.a));
  const distance=Math.hypot(from.x-to.x,from.z-to.z);
  if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){pos=to;travel=null}
@@ -633,6 +634,7 @@ function hitBox(x,z,b,pad=0){
  return Math.abs(lx)<b.w*.5+pad&&Math.abs(lz)<b.d*.5+pad
 }
 function hitsWall(x,z,pad=0){
+ if(Math.abs(x-421)<1.5+pad&&Math.abs(z-348)<1.5+pad)return true;
  for(const {gate} of CAMPUSES){
   const dx=x-gate.x,dz=z-gate.z;
   if(Math.abs(dx)>17||Math.abs(dz)>17)continue;
