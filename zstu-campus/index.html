@@ -8,10 +8,10 @@
 <header class="glass"><svg viewBox="0 0 34 34"><path d="M3 28h28M5 25V9l4 2v14m16 0V11l4-2v16M9 12Q17 16 25 12M9 16Q17 20 25 16M12 25v-5h10v5M17 21v4M9 8Q17 12 25 8M13 5h8"/></svg><div><strong>浙江理工大学</strong><small>下沙校区 · 重返浙理</small></div></header>
 <aside class="glass"><button id="mapbtn" title="校园地图" aria-label="校园地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg></button><button id="light" title="昼夜切换" aria-label="昼夜切换"><svg viewBox="0 0 24 24"><path d="M20.9 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></svg></button><button id="photo" title="保存风景照" aria-label="保存风景照"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V7q0-1 1-1Z"/><circle cx="12" cy="13" r="4.2"/></svg></button><button id="info" title="使用说明" aria-label="使用说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5 1-1.5 2.4M12 17h.01"/></svg></button></aside>
 <button id="compass" title="朝北">N<svg viewBox="0 0 20 20"><path d="M10 1 17 18 10 14 3 18Z"/></svg></button>
-<div class="glass" id="map"><canvas id="mini" width="660" height="400" title="点击地图前往"></canvas></div>
+<div class="glass" id="map"><canvas id="mini" width="1220" height="550" title="点击地图前往"></canvas></div>
 <div id="stick"><div id="knob"></div></div><div id="status" role="status"></div><div id="hint"></div>
-<nav class="glass"><div id="places"></div><button id="mode"></button></nav>
-<dialog id="help"><button onclick="this.parentNode.close()" class="on">关闭</button><h2>重返浙理</h2><b>空中俯瞰</b><p>拖动旋转，滚轮或双指缩放，右键拖动平移。点击地标切换视角，底栏可横向滚动查看更多校门，指南针可让视线朝北。</p><b>和同学漫游</b><p>拖动绕角色旋转视角，用 WASD、方向键或触屏摇杆行走。按住 Shift 加速。打开小地图可点击前往。按空格切换视角，按 Esc 回到全景。</p><p>点击「我的形象」换装，按 F 转身看向镜头，按 E 挥手。点击「一起逛」开启联机。月亮可切换夜景，相机可保存合照。</p><small>根据<a href="https://gradadmission.zstu.edu.cn/info/1011/3166.htm" target="_blank" rel="noopener">校方平面图</a>和<a href="https://www.zstu.edu.cn/xxgk/xyfg/xsxq.htm" target="_blank" rel="noopener">校园实景</a>绘制。参照<a href="https://alumni.zstu.edu.cn/xiaoyou35qi.pdf#page=74" target="_blank" rel="noopener">校友地图</a>和<a href="https://alumni.zstu.edu.cn/jmxc/xyfg_xsxq_.htm" target="_blank" rel="noopener">校友相册</a>复原教学区和运动区。围墙、门楼、景观和比例为近似建模，非实时通行指引。</small></dialog>
+<nav class="glass"><button id="overview">全景</button><button id="gates">校门</button><button id="life">生活区</button><button id="learn">教学区</button><button id="mode"></button></nav>
+<dialog id="help"><button onclick="this.parentNode.close()" class="on">关闭</button><h2>重返浙理</h2><b>空中俯瞰</b><p>拖动旋转，滚轮或双指缩放，右键拖动平移。点底栏的校门、生活区或教学区选择地点。食堂可以从正门走进去，指南针可让视线朝北。</p><b>和同学漫游</b><p>拖动绕角色旋转视角，用 WASD、方向键或触屏摇杆行走。按住 Shift 加速。打开小地图可点击前往。按空格切换视角，按 Esc 回到全景。</p><p>点击「我的形象」换装，按 F 转身看向镜头，按 E 挥手。点击「一起逛」开启联机。月亮可切换夜景，相机可保存合照。</p><small>根据<a href="https://gradadmission.zstu.edu.cn/info/1011/3166.htm" target="_blank" rel="noopener">校方平面图</a>和<a href="https://www.zstu.edu.cn/xxgk/xyfg/xsxq.htm" target="_blank" rel="noopener">校园实景</a>绘制。参照<a href="https://alumni.zstu.edu.cn/xiaoyou35qi.pdf#page=74" target="_blank" rel="noopener">校友地图</a>和<a href="https://alumni.zstu.edu.cn/jmxc/xyfg_xsxq_.htm" target="_blank" rel="noopener">校友相册</a>复原教学区和运动区。生活区另参考卫星影像和校方餐饮资料。宿舍仅可观看外观，餐厅内部为示意。围墙、门楼、景观和比例为近似建模，非实时通行指引。</small></dialog>
 <div id="tags"></div>
 <div class="glass" id="friends">
  <button id="look"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>我的形象</button>
@@ -40,6 +40,7 @@
  <p id="privacy">仅与信任的人分享链接。联机时，浏览器通过 EMQX 公共测试服务中转加密的昵称、造型、位置和动作。持有链接的人都能加入，建议使用昵称。</p>
  <div class="endrow"><button id="leave" hidden>退出房间</button><button id="join" class="on">创建房间</button></div>
 </dialog>
+<dialog id="jump"><button id="exitJump">关闭</button><h2 id="sectionTitle"></h2><p id="explain"></p><div id="places"></div></dialog>
 <div id="load">正在展开下沙校园…</div>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/mqtt.min.js"></script>

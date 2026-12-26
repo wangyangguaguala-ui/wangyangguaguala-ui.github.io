@@ -31,15 +31,17 @@ function geometry([pos,faces]){
 }
 let lit=new T.MeshPhongMaterial({shininess:5,specular:0x080808}),win=lit.clone(),water=lit.clone(),paving=lit.clone();
 water.specular.set(0x7c999c);water.shininess=36;
+const dining=lit.clone();dining.emissive.set(0x594c39);
 const layers={},tmp=new T.Object3D,clr=new T.Color;
 for(let [name,parts] of Object.entries(groups)){
  for(let p of parts){
  let [type,c]=p,kind= ['447799','4a7387','7aa8b1','6197ac','fff6bb','ffdda0','ffde47'].includes(c)?'window':c==='53b6be'?'lake':(['e7dbc2','e3d8bf','e2d3bb','f5e3c5','eddfc6','d9c7a8','f7e9ce','d3cdb3'].includes(c)&&p[7]<.35)?'paving':'matte';
+ if(name.startsWith('31 ')&&kind==='matte'&&p[4]<4.15)kind='dining';
  let id=type+kind;
  if(!layers[id])layers[id]=[type,kind,[]];
  layers[id][2].push(p)
  }}
-const materials={matte:lit,window:win,lake:water,paving};
+const materials={matte:lit,window:win,lake:water,paving,dining};
 paving.onBeforeCompile=s=>{
  s.vertexShader='varying vec3 vPos;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvPos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
  s.fragmentShader='varying vec3 vPos;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec2 uvp=vPos.xz*vec2(.75,1.25);vec2 edge=abs(fract(uvp+.5)-.5);float fine=1.-smoothstep(.012,.029,min(edge.x,edge.y));diffuseColor.rgb*=1.-(.12*fine+.058*fract(sin(dot(floor(uvp),vec2(44.,22.)))*124.7))*(1.-smoothstep(6.,40.,length(vPos-cameraPosition)));');
@@ -57,7 +59,7 @@ for(let [type,kind,parts] of Object.values(layers)){
 for(let [c,v,f] of texts){let o=new T.Mesh(geometry([v,f]),new T.MeshLambertMaterial({color:'#'+c,side:T.DoubleSide}));o.castShadow=o.receiveShadow=true;world.add(o)}
 // walking students
 const people=new T.InstancedMesh(new T.BoxGeometry(),lit,7*48);people.frustumCulled=false;scene.add(people);
-const routes=[[405,371,405,494],[443,370,443,494],[396,502,396,526],[453,502,453,526],[332,361,526,361],[311,288,311,351],[502,324,613,324],[545,367,545,420],[636,187,636,293],[386,321,418,302],[432,306,459,332],[454,347,419,354],[402,338,408,319],[691,383,723,425],[458,487,539,487],[383,338,350,323]];
+const routes=[[653,126,815,126],[639,115,639,172],[864,129,1080,129],[1105,128,1354,128],[666,45,666,123],[974,49,974,128],[1254,38,1254,127],[405,371,405,494],[443,370,443,494],[396,502,396,526],[453,502,453,526],[332,361,526,361],[311,288,311,351],[502,324,613,324],[545,367,545,420],[636,187,636,293],[386,321,418,302],[432,306,459,332],[454,347,419,354],[402,338,408,319],[691,383,723,425],[458,487,539,487],[383,338,350,323]];
 function moveCrowd(time){
  let j=0;
  for(let i=0;i<48;i++){
@@ -113,7 +115,17 @@ const presets=[
  ['东门',[826,2,324,1.85,.15,39],[844,329,PI/2,.04],[826,6,324]],
  ['北大门',[424,2.2,156,2.95,.17,47],[430,137,PI,.04],[424,6,156]],
  ['小北门',[636,2,156,3.44,.135,31],[637,140,PI,.04],[636,5,156]],
- ['西门',[202,2,361,-1.31,.14,35],[185,360,-PI/2,.04],[202,5,361]]
+ ['西门',[202,2,361,-1.31,.14,35],[185,360,-PI/2,.04],[202,5,361]],
+ ['桂花园',[633,6,90,.16,.25,78],[633,134,0,.06],[633,15,109]],
+ ['玫瑰园',[916,6,95,.12,.24,84],[916,135,0,.06],[916,15,110]],
+ ['紫薇阁',[1149,6,112,-.12,.25,81],[1149,147,0,.06],[1149,15,124]],
+ ['一区宿舍',[739,5,84,.44,.66,185],[704,144,0,.1],[710,24,85]],
+ ['二区宿舍',[1035,6,80,.29,.67,182],[1010,144,0,.09],[1046,23,83]],
+ ['三区宿舍',[1263,7,80,.28,.66,202],[1284,144,0,.11],[1270,23,83]],
+ ['研究生楼',[872,24,57,.44,.27,98],[868,118,0,.09],[872,54,55]],
+ ['友谊楼',[1118,18,51,-.55,.31,91],[1114,103,0,.1],[1118,44,51]],
+ ['高教西公园',[378,0,76,.12,.65,166],[381,113,0,.09],[377,5,68]],
+ ['南门通道',[448,3,501,-.39,.25,45],[452,526,0,.06],null]
 ];
 let pos={},labels=[],buttons=[];
 function frame(i){
@@ -129,7 +141,7 @@ function foot(i){
  for(const r of [shift,0,1.16,-1.16,2.32,-2.32,3.48,-3.48,4.64,-4.64]){
   const X=x+r*Math.cos(a),Z=z-r*Math.sin(a);
   if(free(X,Z)&&peers.every(p=>Math.hypot(p.x-X,p.z-Z)>1))
-   return {x:X,y:1.77,z:Z,a,b:i===1?.046:i===7?-.108:i>=8?.039:.102,d:0}
+   return {x:X,y:1.77,z:Z,a,b:i===1||i===21?.046:i===7?-.108:i>=15&&i<=19?-.156:i>=12?-.09:i>=8?.039:.102,d:0}
  }
  return {x,y:1.77,z,a,b:.046,d:0}
 }
@@ -149,18 +161,27 @@ function updateUI(){
  document.body.classList.toggle('walk',walk);
  $('mode').innerHTML=walk?'切回鸟瞰':'<svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 12 3-4 5-1 3 5 4 1m-7-6-3 8-5 6m6-8 4 3 2 6"/></svg>进入漫游';
  buttons.forEach((b,j)=>b.classList.toggle('on',j===active));
- if(active>=0)buttons[active].scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
- if(walk){shadowX=pos.x;shadowZ=pos.z;shadow(pos.x,pos.z,149)}else shadow(505,320,397);
+ $('overview').classList.toggle('on',active===0);
+ if(walk){shadowX=pos.x;shadowZ=pos.z;shadow(pos.x,pos.z,149)}else if(active>=12){const target=presets[active][1];shadow(target[0],target[2],220)}else shadow(505,320,397);
 }
 function go(i,instant=false){
  if(i===0)walk=false;touched=false;
  active=i;fly(walk?foot(i):frame(i),instant);updateUI();hint()
 }
 presets.forEach(([name,_,__,anchor],i)=>{
- let b=document.createElement('button');b.textContent=name;b.onclick=()=>go(i);buttons.push(b);$('places').append(b);
+ let b=document.createElement('button');b.textContent=name;b.onclick=()=>{$('jump').close();go(i)};buttons.push(b);$('places').append(b);
  if(anchor){let l=b.cloneNode(true);l.onclick=()=>go(i);$('labels').append(l);labels.push([l,new V(...anchor),i])}
 });
-$('places').onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){$('places').scrollLeft+=e.deltaY;e.preventDefault()}};
+$('overview').onclick=()=>go(0);
+$('exitJump').onclick=()=>$('jump').close();
+function choose(title,caption,ids){
+ $('sectionTitle').textContent=title;$('explain').textContent=caption;
+ buttons.forEach((b,i)=>{b.hidden=!ids.includes(i);b.style.order=ids.indexOf(i)});
+ $('jump').showModal()
+}
+$('gates').onclick=()=>choose('五处校门','选「南门通道」可直接往前走进校园。东门和北大门有门廊。',[1,21,8,9,10,11]);
+$('life').onclick=()=>choose('学林街 · 生活区','从小北门过街到桂花园，向东可到玫瑰园和紫薇阁。食堂一楼开放漫游。',[12,15,13,16,14,17,18,19,20]);
+$('learn').onclick=()=>choose('教学与运动区','选择地标，切换鸟瞰可以查看建筑全貌。',[4,3,5,7,2,6]);
 $('mode').onclick=()=>{
  walk=!walk;
  if(walk&&active<=0){active=-1;fly({...foot(1),x:friends.player.x,z:friends.player.z});updateUI();hint()}else if(walk)go(active);
@@ -180,9 +201,10 @@ $('photo').onclick=()=>{renderer.render(scene,cam);let a=document.createElement(
 const map=$('mini'),ctx=map.getContext('2d');
 function drawMap(){
  if($('map').style.display!=='block')return;
- ctx.fillStyle='#aed099';ctx.fillRect(0,0,660,400);ctx.save();ctx.translate(-180,-140);
+ ctx.fillStyle='#aed099';ctx.fillRect(0,0,1220,550);ctx.save();ctx.translate(-160,0);ctx.fillStyle="#ccc3ad";ctx.fillRect(170,134,1200,20);ctx.fillStyle="#75baca";ctx.fillRect(184,12,1180,14);ctx.fillRect(298,46,166,46);
  ctx.fillStyle='#76bdd3';ctx.fillRect(183,499,660,32);
  for(let [n,c,x,y,z,w,d,h] of groups['02 林荫道路'])if(n==='b'&&w*d>110){ctx.fillStyle='#'+c;ctx.fillRect(x-w/2,-y-d/2,w,d)}
+ for(let [X,Z,W,D] of [[633,84,43,49],[916,92,50,35],[1149,114,55,19]]){ctx.fillStyle='#ffc466';ctx.fillRect(X-W/2,Z-D/2,W,D)}
  ctx.fillStyle='#ebdcc3';ctx.beginPath();ctx.arc(424,326,54,0,PI*2);ctx.fill();
  ctx.fillStyle='#b77250';for(let [x,z,w,d] of walls)if(w>2&&d>2)ctx.fillRect(x-w/2,z-d/2,w,d);
  for(let [x,z,rx,rz,c] of [[370,389,21,22,'#56b1c2'],[350,454,32,22,'#b97046'],[705,405,35,63,'#c86143'],[705,405,26,54,'#71a441'],[769,231,29,54,'#c86143'],[769,231,21,46,'#71a441']]){
@@ -194,16 +216,16 @@ function drawMap(){
  for(let [x,z] of [[424,156],[636,156],[202,361],[826,324],[424,498]]){
   ctx.fillStyle='#ffdb86';ctx.fillRect(x-9,z-7,18,14)
  }
- ctx.font='bold 20px system-ui';ctx.textAlign='center';ctx.fillStyle='#183a31';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#fffbed';
- for(let [name,_,__,anchor] of presets)if(anchor)ctx.strokeText(name,clamp(anchor[0],206,813),anchor[2]+4);
- for(let [name,_,__,anchor] of presets)if(anchor)ctx.fillText(name,clamp(anchor[0],206,813),anchor[2]+4);
+ ctx.font='bold 22px system-ui';ctx.textAlign='center';ctx.fillStyle='#183a31';ctx.lineWidth=6;ctx.lineJoin='round';ctx.strokeStyle='#fffbed';
+ for(let [name,_,__,anchor] of presets)if(anchor)ctx.strokeText(name,clamp(anchor[0],202,1341),anchor[2]+4);
+ for(let [name,_,__,anchor] of presets)if(anchor)ctx.fillText(name,clamp(anchor[0],202,1341),anchor[2]+4);
  for(const p of friends.room.players.values()){ctx.beginPath();ctx.arc(p.x,p.z,9,0,2*PI);ctx.fillStyle='#524cb5';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke()}
  ctx.translate(pos.x,pos.z);ctx.rotate(-pos.a);ctx.fillStyle='#de4722';ctx.strokeStyle='white';ctx.lineWidth=3;
  ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(12,12);ctx.lineTo(0,7);ctx.lineTo(-12,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
 }
 $('mapbtn').onclick=()=>{$('map').style.display=$('mapbtn').classList.toggle('on')?'block':'none';drawMap()};
 function free(x,z){
- if(x<182||x>848||z<134||z>533||(z>499&&Math.abs(x-424)>33.5)||((x-371)/20)**2+((z-388)/21)**2<1&&Math.abs(z-388)>2.4)return false;
+ if(x<182||x>1365||z<29||z>533||x>848&&z>153||((x-380)/92)**2+((z-68)/29)**2<1||((x-318)/34)**2+((z-81)/24)**2<1||((x-429)/43)**2+((z-56)/22)**2<1||(z>499&&Math.abs(x-424)>33.5)||((x-371)/20)**2+((z-388)/21)**2<1&&Math.abs(z-388)>2.4)return false;
  if(Math.hypot(x-424,z-279)<14&&z<=283)return false;
  if(Math.hypot(x-636,z-324)<15.24)return false;
  if(Math.abs(x-424)<5.76&&z>378&&z<418||Math.abs(x-424)<9.4&&z>440&&z<452||Math.abs(x-424)<10&&z>473&&z<481)return false;
@@ -212,7 +234,7 @@ function free(x,z){
  return !walls.some(([X,Z,w,d])=>Math.abs(x-X)<w*.5+.61&&Math.abs(z-Z)<d*.5+.61)
 }
 map.onclick=e=>{
- let r=map.getBoundingClientRect(),x=180+(e.clientX-r.left)*660/r.width,z=140+(e.clientY-r.top)*400/r.height;
+ let r=map.getBoundingClientRect(),x=160+(e.clientX-r.left)*1220/r.width,z=(e.clientY-r.top)*550/r.height;
  for(let i=1;i<presets.length;i++){let a=presets[i][3];if(Math.hypot(a[0]-x,a[2]-z)<26){go(i);return}}
  if(walk&&!free(x,z)){toast('这里无法落脚，试试附近的道路');return}
  active=-1;fly({...pos,x,z,d:walk?0:129});updateUI()
@@ -220,8 +242,8 @@ map.onclick=e=>{
 
 function pan(dx,dz){
  const x=pos.x+Math.cos(pos.a)*dx+Math.sin(pos.a)*dz,z=pos.z-Math.sin(pos.a)*dx+Math.cos(pos.a)*dz;
- if(!walk||free(x,pos.z))pos.x=clamp(x,182,848);
- if(!walk||free(pos.x,z))pos.z=clamp(z,134,535)
+ if(!walk||free(x,pos.z))pos.x=clamp(x,182,1365);
+ if(!walk||free(pos.x,z))pos.z=clamp(z,29,535)
 }
 let pointers=new Map;
 canvas.oncontextmenu=e=>e.preventDefault();
