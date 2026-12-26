@@ -119,8 +119,12 @@ function setupFriends(){
   if(visible)a.tag.style.transform='translate('+Math.round((projected.x+1)*innerWidth/2)+'px,'+Math.round((1-projected.y)*innerHeight/2)+'px) translate(-50%,-100%)'
  }
  function floorAt(x,z){
+  if(z<155||x<202||x>826){
+   if(z>147&&(Math.abs(x-424)<16||Math.abs(x-636)<9)||x>815&&x<835&&Math.abs(z-324)<12||x>193&&x<211&&Math.abs(z-361)<9)return .103;
+   return -.158
+  }
   if(Math.hypot(x-424,z-326)<52)return .29;
-  if(Math.abs(x-424)<13.8&&(Math.abs(z-460)<20||Math.abs(z-392)<21))return .35;
+  if(Math.abs(x-424)<13.8&&Math.abs(z-460)<20)return .35;
   if(Math.hypot(x-705,z-405)<53||Math.hypot(x-769,z-231)<51)return .27;
   return .105
  }
@@ -142,7 +146,7 @@ function setupFriends(){
   const editing=$('stylist').open,portrait=editing?matchMedia('(max-width:840px) and (orientation:portrait)').matches:innerWidth/innerHeight<.91;
   const {a,x,z}=pos;
   let b=editing?.065:pos.b,dist=editing?3.9:portrait?5.9:5.7;
-  let h=editing?1.14:1.77;
+  let h=(editing?1.14:1.77)+floorAt(x,z)-.105;
   const vx=Math.sin(a),vz=Math.cos(a);
   for(let r=.45;r<dist;r+=.23){
    const X=x+vx*r,Z=z+vz*r;
