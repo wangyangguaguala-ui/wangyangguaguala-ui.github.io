@@ -28,7 +28,7 @@ function setupFriends(){
   for(let [id,p] of people){
    let actor=others.get(id);
    if(!actor){actor=create(p);others.set(id,actor)}
-   actor.goal=p;
+   actor.goal=p;actor.id=id;
    if(JSON.stringify(p.profile)!==actor.key)dress(actor,p.profile)
   }
   if(changed)lobby()
@@ -110,7 +110,7 @@ function setupFriends(){
   a.x+=mix*(p.x-a.x);a.z+=mix*(p.z-a.z);
   const dy=p.yaw-a.yaw;a.yaw+=Math.atan2(Math.sin(dy),Math.cos(dy))*(1-Math.exp(-dt*15));
   const mesh=a.model.root;
-  mesh.position.set(a.x,floorAt(a.x,a.z),a.z);mesh.rotation.y=a.yaw;
+  mesh.position.set(a.x,floorAt(a.x,a.z)+(activities?.lifted(a.mine?room.id:a.id)?1.7:0),a.z);mesh.rotation.y=a.yaw;
   mesh.visible=cam.position.distanceTo(mesh.position)<250&&(!a.mine||!travel);
   if(mesh.visible)a.model.pose(dt,t*.001,p.speed,p.wave);
   const projected=mesh.position.clone();projected.y+=2.29;projected.project(cam);

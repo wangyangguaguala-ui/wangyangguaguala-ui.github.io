@@ -709,7 +709,7 @@ function resize(){
  if(!walk&&!touched&&active>=0){pos=frame(active);travel=null}
 }
 onresize=resize;
-let last=0,shadowX=0,shadowZ=0;
+let activities;let last=0,shadowX=0,shadowZ=0;
 function tick(t){
  const dt=Math.min(.09,(t-last)/1000);last=t;
  if(travel){
@@ -728,7 +728,7 @@ function tick(t){
  cam.position.set(x+d*Math.sin(a)*Math.cos(b),y+d*Math.sin(b),z+d*Math.cos(a)*Math.cos(b));
  cam.rotation.set(-b,a,0,'YXZ');cam.fov=43+(innerWidth<innerHeight?37:19)*(1-clamp(d/48,0,1));cam.near=Math.max(.13,d*.034);friends.camera();cam.updateProjectionMatrix();cam.updateMatrixWorld();
  fog.density=d>0?.00051*Math.min(1,640/d):.0022;
- clouds.position.copy(cam.position);moveCrowd(t*.001);friends.draw(t,dt);renderer.render(scene,cam);
+ activities?.tick(t,dt);clouds.position.copy(cam.position);moveCrowd(t*.001);friends.draw(t,dt);renderer.render(scene,cam);
  $('compass').lastElementChild.style.transform='rotate('+a+'rad)';
  const boxes=[];
  const viewCampus=active===-2?null:active>=0?(presets[active]?.[4]||'zstu'):(zoneOf(pos.x,pos.z)?.id||'zstu');
@@ -744,4 +744,4 @@ function tick(t){
  }
  drawMap();requestAnimationFrame(tick)
 }
-pos=foot(1);resize();friends=setupFriends();updateUI();hint();tick(performance.now());$('load').remove();
+pos=foot(1);resize();friends=setupFriends();activities=setupActivities();updateUI();hint();tick(performance.now());$('load').remove();

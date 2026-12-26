@@ -5,10 +5,11 @@ function roomToken(){
 function campusRoom(onPlayers,onStatus){
  const id=roomToken(),enc=new TextEncoder(),dec=new TextDecoder();
  const players=new Map(),lastSeq=new Map();
+ const listeners=new Set();let eventSeq=0;const events=new Map();
  let channel,code='',phase='offline',pose,seq=0,revision=0,dirty=true,last=0;
  function change(s){if(phase!==s){phase=s;onStatus(s)}}
  function clear(){
-  players.clear();lastSeq.clear();onPlayers(players,true)
+  players.clear();lastSeq.clear();events.clear();onPlayers(players,true)
  }
  function leave(){
   revision++;const old=channel;channel=null;code='';
@@ -27,11 +28,15 @@ function campusRoom(onPlayers,onStatus){
   const out=new Uint8Array(12+cipher.byteLength);out.set(iv);out.set(new Uint8Array(cipher),12);return out
  }
  async function receive(net,data){
-  if(net!==channel||data.length<30||data.length>1400)return;
+  if(net!==channel||data.length<30||data.length>400000)return;
   try{
    const bytes=new Uint8Array(data);
    const p=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},net.key,bytes.subarray(12))));
    if(net!==channel||!p||p.id===id||typeof p.id!=='string'||!/^[\da-f]{32}$/.test(p.id))return;
+   if(p.event){
+    if(!Number.isSafeInteger(p.seq)||p.seq<=(events.get(p.id)||0)||!Number.isFinite(p.time)||Math.abs(Date.now()-p.time)>30000)return;
+    events.set(p.id,p.seq);for(const fn of listeners)fn(p.id,p.event);return
+   }
    if(p.bye){if(players.delete(p.id))onPlayers(players,true);return}
    if(!valid(p)||!Number.isSafeInteger(p.seq)||p.seq<=(lastSeq.get(p.id)||0)||!Number.isFinite(p.time)||Math.abs(Date.now()-p.time)>180000)return;
    const old=players.get(p.id);
@@ -83,7 +88,13 @@ function campusRoom(onPlayers,onStatus){
   }catch{dirty=true}
  },140);
  addEventListener('pagehide',leave);
- return {start,leave,players,get phase(){return phase},get code(){return code},pose(p){
+ return {id,onEvent(fn){listeners.add(fn)},async send(event){
+  const net=channel;if(!net||phase!=='online')return false;
+  const packet=await seal(net.key,{id,seq:++eventSeq,time:Date.now(),event});
+  if(packet.length>400000)return false;
+  if(channel!==net)return false;
+  net.client.publish(net.topic,packet,{qos:1,retain:false});return true
+ },start,leave,players,get phase(){return phase},get code(){return code},pose(p){
   if(!pose||pose.profile!==p.profile||pose.wave!==p.wave||pose.x!==p.x||pose.z!==p.z||pose.yaw!==p.yaw||pose.speed!==p.speed)dirty=true;
   pose=p
  }}
