@@ -49,6 +49,14 @@ const result=vm.runInNewContext(read('campus.js')+
  ];
  const crossPaths=[[[185,360],[160,360]],[[844,324],[870,324]],[[498,32],[498,-60]]];
  const barriers=[[202,267],[707,156],[826,301],[521,498],[636,324]].map(p=>!free(...p));
+ for(const {gate,entry} of CAMPUSES){
+  const [startX,startZ]=presets[entry][2];
+  neighborPaths.push([[startX,startZ],[gate.x,gate.z]]);
+  for(const side of [-1,1])for(const depth of [-3,0,3]){
+   const lateral=side*(gate.half+1.35);
+   barriers.push(!free(gate.x+lateral*Math.cos(gate.angle)+depth*Math.sin(gate.angle),gate.z-lateral*Math.sin(gate.angle)+depth*Math.cos(gate.angle)))
+  }
+ }
  const water=[[-61,419],[-134,413],[-97,350],[517,-213],[1037,-190],[1033,355],[-84,19],[-125,508],[1092,510]].map(p=>free(...p));
  const buildings=[[-95,286],[14,-276],[344,-277],[916,-157],[1262,382],[1033,450]].map(p=>free(...p));
  const ground=[groundAt(-95,510),groundAt(244,-244),groundAt(-263,-60),groundAt(650,330),groundAt(633,90)];

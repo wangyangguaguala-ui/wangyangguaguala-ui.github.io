@@ -126,6 +126,7 @@ function setupFriends(){
   player.speed=0;
   if(walk&&!travel){
    if(len>.0001&&len<2&&dt>0){player.speed=Math.min(16,len/dt);if(t>waveEnd)player.yaw=Math.atan2(dx,dz)}
+   if(len>=2&&CAMPUSES.some(campus=>campus.entry===active))player.yaw=pos.a;
    player.x=pos.x;player.z=pos.z
   }
   player.wave=t<waveEnd;
@@ -141,6 +142,16 @@ function setupFriends(){
   let b=editing?.065:pos.b,dist=editing?3.9:portrait?5.9:5.7;
   const nearGate=active===1&&Math.abs(x-424)<6&&z>518;
   if(!editing&&nearGate)dist=portrait?8.1:7.25;
+  if(!editing){
+   for(const {gate} of CAMPUSES){
+    const distance=Math.hypot(x-gate.x,z-gate.z);
+    if(distance>=35)continue;
+    const approach=(x-gate.x)*Math.sin(gate.angle)+(z-gate.z)*Math.cos(gate.angle);
+    const blend=T.MathUtils.smoothstep(approach,0,10)*(1-T.MathUtils.smoothstep(distance,25,35));
+    dist+=blend*(portrait?4:2.65);
+    b-=blend*.123
+   }
+  }
   const indoors=[[633,84,25,31],[916,92,28,24],[1149,114,30,15]].some(([cx,cz,w,r])=>Math.abs(x-cx)<w&&Math.abs(z-cz)<r);
   if(indoors)b=Math.min(.22,b);
   let h=(editing?1.14:1.77)+floorAt(x,z)-.105;
