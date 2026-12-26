@@ -38,3 +38,13 @@
 - [浙江理工大学校友地图第 74、75 页](https://alumni.zstu.edu.cn/xiaoyou35qi.pdf#page=75)和 [Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) 用于核对学林街、文溯路、沿河宿舍排布。
 - [生活一区航拍](https://alumni.zstu.edu.cn/info/1099/2118.htm)、[宿舍楼群](https://alumni.zstu.edu.cn/info/1099/2109.htm)和[学生公寓](https://alumni.zstu.edu.cn/info/1099/2161.htm) 用于核对白色立面、窗列、坡屋顶与高层楼体。
 - [学校餐饮服务](https://admission.zstu.edu.cn/Home/ApplicationInfo/27)与[桂花园正门照片](https://k.sina.cn/article_7054766337_p1a47f310100100vu03.html)用于核对餐厅所属区域与柱廊。玫瑰园、紫薇阁外立面与三个餐厅内部均采用近似设计。
+
+## 高教园区鸟瞰
+
+底部点「周边」切到园区视角，点校名拉近，点「全景」回到浙理。切换视角不会改变联机角色的落脚点。邻校仅作为远景，步行区仍在浙理。
+
+依据 [OpenStreetMap 街区图](https://www.openstreetmap.org/#map=15/30.3190/120.3530)、[Esri World Imagery](https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9) 和[下沙高校位置示意图](https://tianlai.bao.ac.cn/meeting/2024/accommodation.pdf#page=20)比对街道、操场、河道和主要建筑群位置。地图参考 © OpenStreetMap contributors，详见[版权与许可](https://www.openstreetmap.org/copyright)。未把地图瓦片打包到网页。
+
+- 浙理西侧为杭州电子科技大学，东侧为浙江警官职业学院。
+- 学源街以北由西向东表现浙江传媒学院、杭州职业技术大学和中国计量大学。
+- 不同学校的楼群、运动场和水面为简化造型。二号大街以南仅示意街坊轮廓，未逐栋复原。

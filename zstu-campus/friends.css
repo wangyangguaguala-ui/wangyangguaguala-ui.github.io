@@ -54,3 +54,7 @@ nav #gates{background:#f8e2b6;color:#784210}
 nav #life{background:#d8ecdb;color:#165843}
 nav #gates:hover,nav #life:hover{background:#136650;color:white}
 @media(max-width:750px){nav.glass{gap:0;justify-content:space-between}nav.glass button{font-size:clamp(11px,3.25vw,14px);padding:0 2.1vw}nav #mode svg{display:none}#jump #places button{font-size:13px;height:43px;padding:0 11px}.walk #mini{width:76vw}.walk #map{bottom:165px!important}}
+
+#labels .neighbor{background:#28445df0;padding:0 12px}
+#labels .homePin{background:#b64d29}
+@media(max-width:480px){nav.glass button{font-size:clamp(11px,3.1vw,14px);padding:0 1.5vw}nav.glass{gap:0}nav.glass #mode{padding:0 1.8vw}#labels .neighbor{padding:0 6px}}
