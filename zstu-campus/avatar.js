@@ -87,17 +87,19 @@ const Wardrobe=(()=>{
   const shadow=new T.Mesh(circle,shade);root.add(shadow);shadow.rotation.x=-Math.PI/2;shadow.position.y=.015;
   let stride=0,swing=0;
   function pose(dt,t,speed,waving){
+   const runMix=Math.min(Math.max((speed-7)/7,0),1);
    swing+=(Math.min(speed/3,1)-swing)*(1-Math.exp(-dt*14));
-   stride+=dt*(6+Math.min(speed,9)*.95);
+   stride+=dt*(6+Math.min(speed,15)*(runMix>0?1.15:.95));
    let step=Math.sin(stride)*swing;
-   body.position.y=.023+Math.abs(step)*.055+Math.sin(t*2.6)*.008;
+   body.position.y=.023+Math.abs(step)*(.055+.035*runMix)+Math.sin(t*2.6)*.008;
    body.rotation.y=-.095*step;
+   body.rotation.x=.14*runMix;
    head.rotation.z=.027*Math.sin(t*2)+(waving?.101:0);
    head.rotation.y=.064*Math.sin(t*1.36);
    eyes.forEach(e=>e.scale.y=t%4.2<.134?.12:1);
    for(let i=0;i<2;i++){
     let k=i?1:-1;
-    legs[i].rotation.x=k*.68*step;arms[i].rotation.x=-k*.59*step;
+    legs[i].rotation.x=k*(.68+.28*runMix)*step;arms[i].rotation.x=-k*(.59+.34*runMix)*step;
     arms[i].rotation.z=k*(waving&&i?2.42+.34*Math.sin(13*t):.176+.043*Math.sin(t*2.6))
    }
   }

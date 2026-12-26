@@ -358,7 +358,7 @@ for(const m of [lit,paving]){
 }
 let friends;
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-let night=false,walk=true,active=1,travel=null,keys={},joy=[0,0],timer,touched=false;
+let night=false,walk=true,running=false,active=1,travel=null,keys={},joy=[0,0],timer,touched=false;
 const presets=[
  ['全景',[492,2,330, .27,.695,630],[424,532,0,.045]],
  ['南大门',[424,4.4,502,0,.076,42],[424,527,0,.046],[424,6,503]],
@@ -696,8 +696,15 @@ function joystick(e){
  joy=[x/d,y/d];$('knob').style.transform='translate('+joy[0]*33+'px,'+joy[1]*33+'px)'
 }
 $('stick').onpointermove=joystick;$('stick').onlostpointercapture=()=>{joy=[0,0];$('knob').style.transform=''};
+$('run').onclick=()=>{
+ running=!running;
+ $('run').classList.toggle('on',running);
+ $('run').setAttribute('aria-pressed',String(running));
+ toast(running?'已切换为跑步':'已切换为行走')
+};
 onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return;
+ if(e.code==='KeyR'){if(!e.repeat)$('run').click();return}
  if(e.code==='KeyE'||e.code==='KeyF'){if(!e.repeat)$(e.code==='KeyE'?'wave':'face').click();return}
  if(e.code==='Space'||e.code==='Escape'){e.preventDefault();if(!e.repeat)e.code==='Escape'?go(0):$('mode').click();return}
  keys[e.code]=1
@@ -719,8 +726,8 @@ function tick(t){
  if(u===1){travel=null;pos={...to}}
  }else if(!document.querySelector('dialog[open]')){
  const k=(a,b)=>keys[a]||keys[b]||0,dx=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+joy[0],dz=k('KeyS','ArrowDown')-k('KeyW','ArrowUp')+joy[1];
- const speed=dt*(walk?k('ShiftLeft','ShiftRight')?14:6:Math.max(19,pos.d*.51))/Math.max(1,Math.hypot(dx,dz));
- if(dx||dz){pan(dx*speed,dz*speed);touched=true}
+ const speed=dt*(walk?(running||activities?.running||k('ShiftLeft','ShiftRight'))?14:6:Math.max(19,pos.d*.51))/Math.max(1,Math.hypot(dx,dz));
+ if((dx||dz)&&!activities?.waiting){pan(dx*speed,dz*speed);touched=true}
  }
  if(walk&&!travel&&(currentCampus()?.id||'')!==walkZone)updateUI();
  const {a,b,x,y,z,d}=pos;
