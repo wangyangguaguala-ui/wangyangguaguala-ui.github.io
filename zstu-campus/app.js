@@ -17,7 +17,7 @@ function shadow(x,z,r){
 }
 shadow(505,320,397);
 const fog=scene.fog=new T.FogExp2(0xfff6eb,.00066);
-const clouds=new T.Mesh(new T.SphereGeometry(2450,40,30),new T.ShaderMaterial({
+const clouds=new T.Mesh(new T.SphereGeometry(3200,40,30),new T.ShaderMaterial({
  side:T.BackSide,depthWrite:false,uniforms:{night:{value:0}},
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 dir;uniform float night;float h(vec2 p){return fract(sin(dot(p,vec2(73.25,91.37)))*1374.38);}float n(vec2 p){vec2 f=fract(p),i=floor(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}void main(){vec3 v=normalize(dir);float y=max(v.y,0.);vec3 col=mix(vec3(1.,.92,.8),vec3(.22,.61,.93),smoothstep(-.04,.47,y));vec2 p=v.xz/(y+.04)*1.4;float f=n(p)*.64+n(p*2.)*.24+n(p*6.)*.12;col=mix(col,vec3(1.,.99,.97),smoothstep(.52,.75,f)*smoothstep(.0,.24,y)*.73);col+=vec3(.7,.61,.43)*pow(max(dot(v,normalize(vec3(-.6,.38,.61))),0.),15.);vec3 dark=mix(vec3(.64,.33,.32),vec3(.042,.101,.205),smoothstep(-.02,.29,y));dark+=vec3(.9)*step(.998,h(floor(v.xy*630.)))*smoothstep(.16,.56,y);gl_FragColor=vec4(mix(col,dark,night),1.);}'
@@ -78,9 +78,9 @@ function moveCrowd(time){
 }
 moveCrowd(0);
 // Soft contact shadows under trees and buildings
-const groundAO=document.createElement('canvas');groundAO.width=1536;groundAO.height=1024;
+const groundAO=document.createElement('canvas');groundAO.width=2688;groundAO.height=1344;
 const ao=groundAO.getContext('2d');
-ao.fillStyle='white';ao.fillRect(0,0,1536,1024);ao.scale(2,2);ao.translate(-120,-80);
+ao.fillStyle='white';ao.fillRect(0,0,2688,1344);ao.scale(2,2);ao.translate(-80,42);
 for(let [x,z,w,d] of walls){
  for(let i=0;i<8;i++){ao.fillStyle='rgba(0,0,0,.075)';ao.fillRect(x-w/2-i,z-d/2-i,w+2*i,d+2*i)}
 }
@@ -97,7 +97,7 @@ for(const m of [lit,paving]){
  prev.call(this,s);
  s.uniforms.groundMap={value:aoTex};
  s.vertexShader='varying vec3 baseP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nbaseP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
- s.fragmentShader='varying vec3 baseP;uniform sampler2D groundMap;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat contact=texture2D(groundMap,(baseP.xz-vec2(120.,80.))/vec2(768.,512.)).r;diffuseColor.rgb*=mix(contact,1.,smoothstep(.0,4.4,baseP.y));');
+ s.fragmentShader='varying vec3 baseP;uniform sampler2D groundMap;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat contact=texture2D(groundMap,(baseP.xz-vec2(80.,-42.))/vec2(1344.,672.)).r;diffuseColor.rgb*=mix(contact,1.,smoothstep(.0,4.4,baseP.y));');
  };
 }
 let friends;
@@ -127,7 +127,17 @@ const presets=[
  ['高教西公园',[378,0,76,.12,.65,166],[381,113,0,.09],[377,5,68]],
  ['南门通道',[448,3,501,-.39,.25,45],[452,526,0,.06],null]
 ];
-let pos={},labels=[],buttons=[];
+let pos={},labels=[],buttons=[],districtFocus=null;
+function districtFrame(center){
+ const tall=innerHeight>innerWidth, ratio=innerWidth/innerHeight;
+ if(center)return {x:center.x,z:center.z,y:3,b:.88,a:.12,d:Math.max(560,Math.min(1350,715/ratio))};
+ return {x:475,y:2,z:128,a:tall?Math.PI/2:0,b:tall?1.12:1.01,d:tall?Math.min(2480,Math.max(1930,1130/ratio)):Math.max(1470,Math.min(2180,2220/ratio))}
+}
+function district(center=null){
+ walk=false;touched=false;active=-2;districtFocus=center;
+ fly(districtFrame(center));updateUI();
+ toast(center?'周边简模 · 点「周边」返回园区':'下沙高教园区 · 点击校名拉近')
+}
 function frame(i){
  let [x,y,z,a,b,d]=presets[i][1],ar=innerWidth/innerHeight;
  if(!i){x=501;z=344;d=ar<1?Math.min(1260,Math.max(807,535/ar)):Math.max(631,1030/ar);if(ar<1){a=1.43;b=.93;z=361}}
@@ -161,8 +171,8 @@ function updateUI(){
  document.body.classList.toggle('walk',walk);
  $('mode').innerHTML=walk?'切回鸟瞰':'<svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 12 3-4 5-1 3 5 4 1m-7-6-3 8-5 6m6-8 4 3 2 6"/></svg>进入漫游';
  buttons.forEach((b,j)=>b.classList.toggle('on',j===active));
- $('overview').classList.toggle('on',active===0);
- if(walk){shadowX=pos.x;shadowZ=pos.z;shadow(pos.x,pos.z,149)}else if(active>=12){const target=presets[active][1];shadow(target[0],target[2],220)}else shadow(505,320,397);
+ $('overview').classList.toggle('on',active===0);$('region').classList.toggle('on',active===-2);
+ if(walk){shadowX=pos.x;shadowZ=pos.z;shadow(pos.x,pos.z,149)}else if(active===-2){shadow(districtFocus?.x??475,districtFocus?.z??128,districtFocus?450:1160)}else if(active>=12){const target=presets[active][1];shadow(target[0],target[2],220)}else shadow(505,320,397);
 }
 function go(i,instant=false){
  if(i===0)walk=false;touched=false;
@@ -172,6 +182,12 @@ presets.forEach(([name,_,__,anchor],i)=>{
  let b=document.createElement('button');b.textContent=name;b.onclick=()=>{$('jump').close();go(i)};buttons.push(b);$('places').append(b);
  if(anchor){let l=b.cloneNode(true);l.onclick=()=>go(i);$('labels').append(l);labels.push([l,new V(...anchor),i])}
 });
+$('region').onclick=()=>district();
+for(const [name,x,z] of [['浙江理工大学',504,324],['杭州电子科技大学',-104,324],['浙江警官职业学院',1083,320],['浙江传媒学院',-106,-171],['杭州职业技术大学',500,-172],['中国计量大学',1080,-168]]){
+ const pin=document.createElement('button');pin.textContent=name;pin.className='neighbor'+(x===504?' homePin':'');
+ pin.onclick=()=>x===504?go(0):district({x,z});
+ $('labels').append(pin);labels.push([pin,new V(x,26,z),-2])
+}
 $('overview').onclick=()=>go(0);
 $('exitJump').onclick=()=>$('jump').close();
 function choose(title,caption,ids){
@@ -242,8 +258,8 @@ map.onclick=e=>{
 
 function pan(dx,dz){
  const x=pos.x+Math.cos(pos.a)*dx+Math.sin(pos.a)*dz,z=pos.z-Math.sin(pos.a)*dx+Math.cos(pos.a)*dz;
- if(!walk||free(x,pos.z))pos.x=clamp(x,182,1365);
- if(!walk||free(pos.x,z))pos.z=clamp(z,29,535)
+ if(!walk||free(x,pos.z))pos.x=clamp(x,walk?182:-440,1365);
+ if(!walk||free(pos.x,z))pos.z=clamp(z,walk?29:-322,walk?535:723)
 }
 let pointers=new Map;
 canvas.oncontextmenu=e=>e.preventDefault();
@@ -254,11 +270,11 @@ canvas.onpointermove=e=>{
  let dx=e.clientX-q[0],dy=e.clientY-q[1];pointers.set(e.pointerId,[e.clientX,e.clientY]);
  if(!walk&&pointers.size===2){
  let v=[...pointers.entries()].find(it=>it[0]!==e.pointerId)[1],x=q[0]-v[0],y=q[1]-v[1];
- pos.d=clamp(pos.d*Math.hypot(x,y)/Math.max(1,Math.hypot(x+dx,y+dy)),14,1240)
+ pos.d=clamp(pos.d*Math.hypot(x,y)/Math.max(1,Math.hypot(x+dx,y+dy)),14,2250)
  }else if(!walk&&(e.buttons===2||e.shiftKey))pan(-dx*pos.d/innerHeight,-dy*pos.d/innerHeight);
  else{pos.a-=dx*.005;pos.b=walk?clamp(pos.b+dy*.004,-.18,1.19):clamp(pos.b+dy*.004,.043,1.535)}
 };
-canvas.onwheel=e=>{e.preventDefault();if(!walk){travel=null;touched=true;pos.d=clamp(pos.d*Math.exp(e.deltaY*.0015),14,1240)}};
+canvas.onwheel=e=>{e.preventDefault();if(!walk){travel=null;touched=true;pos.d=clamp(pos.d*Math.exp(e.deltaY*.0015),14,2250)}};
 $('stick').onpointerdown=e=>{$('stick').setPointerCapture(e.pointerId);joystick(e)};
 function joystick(e){
  if(!$('stick').hasPointerCapture(e.pointerId))return;
@@ -275,6 +291,7 @@ onkeydown=e=>{
 function resize(){
  renderer.setPixelRatio(Math.min(1.65,devicePixelRatio,Math.sqrt(3000000/innerWidth/innerHeight)));renderer.setSize(innerWidth,innerHeight);
  cam.aspect=innerWidth/innerHeight;
+ if(active===-2&&!touched){pos=districtFrame(districtFocus);travel=null}
  if(!walk&&!touched&&active>=0){pos=frame(active);travel=null}
 }
 onresize=resize;
@@ -300,8 +317,9 @@ function tick(t){
  $('compass').lastElementChild.style.transform='rotate('+a+'rad)';
  const boxes=[];
  for(let [label,anchor,i] of labels){
- let ok=!walk&&d>270&&!travel;
+ let ok=!walk&&d>270&&!travel&&(active===-2?i===-2:i!==-2);
  if(ok){let p=anchor.clone().project(cam),u=(p.x+1)*innerWidth*.5,v=(1-p.y)*innerHeight*.5-12;
+ if(i===-2&&innerWidth<600)u=clamp(u,59,innerWidth-59);
  if(i===4&&innerWidth<650)u+=16;
  if(i===9&&innerWidth>=850)u-=47;
  ok=p.z<1&&u>33&&u<innerWidth-33&&v>107&&v<innerHeight-109&&!boxes.some(([X,Z])=>Math.abs(u-X)<(innerWidth<650?61:88)&&Math.abs(v-Z)<39);
