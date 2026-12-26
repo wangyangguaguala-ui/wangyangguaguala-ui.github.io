@@ -110,7 +110,7 @@ function setupFriends(){
   a.x+=mix*(p.x-a.x);a.z+=mix*(p.z-a.z);
   const dy=p.yaw-a.yaw;a.yaw+=Math.atan2(Math.sin(dy),Math.cos(dy))*(1-Math.exp(-dt*15));
   const mesh=a.model.root;
-  mesh.position.set(a.x,floorAt(a.x,a.z),a.z);mesh.rotation.y=a.yaw;
+  mesh.position.set(a.x,floorAt(a.x,a.z)+(a.mine?jumpY:0),a.z);mesh.rotation.y=a.yaw;
   mesh.visible=cam.position.distanceTo(mesh.position)<250&&(!a.mine||!travel);
   if(mesh.visible)a.model.pose(dt,t*.001,p.speed,p.wave);
   const projected=mesh.position.clone();projected.y+=2.29;projected.project(cam);
@@ -154,7 +154,7 @@ function setupFriends(){
   }
   const indoors=[[633,84,25,31],[916,92,28,24],[1149,114,30,15]].some(([cx,cz,w,r])=>Math.abs(x-cx)<w&&Math.abs(z-cz)<r);
   if(indoors)b=Math.min(.22,b);
-  let h=(editing?1.14:1.77)+floorAt(x,z)-.105;
+  let h=(editing?1.14:1.77)+floorAt(x,z)+jumpY*.55-.105;
   const vx=Math.sin(a),vz=Math.cos(a);
   for(let r=.45;r<dist;r+=.23){
    const X=x+vx*r,Z=z+vz*r;

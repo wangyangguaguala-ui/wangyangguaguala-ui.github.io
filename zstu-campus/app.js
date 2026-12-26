@@ -358,7 +358,7 @@ for(const m of [lit,paving]){
 }
 let friends;
 const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-let night=false,walk=true,running=false,active=1,travel=null,keys={},joy=[0,0],timer,touched=false;
+let night=false,walk=true,running=false,jumpY=0,jumpV=0,active=1,travel=null,keys={},joy=[0,0],timer,touched=false;
 const presets=[
  ['全景',[492,2,330, .27,.695,630],[424,532,0,.045]],
  ['南大门',[424,4.4,502,0,.076,42],[424,527,0,.046],[424,6,503]],
@@ -698,6 +698,10 @@ function joystick(e){
  joy=[x/d,y/d];$('knob').style.transform='translate('+joy[0]*33+'px,'+joy[1]*33+'px)'
 }
 $('stick').onpointermove=joystick;$('stick').onlostpointercapture=()=>{joy=[0,0];$('knob').style.transform=''};
+$('jumpBtn').onclick=()=>{
+ if(!walk||travel||document.querySelector('dialog[open]'))return;
+ if(jumpY<=.01){jumpV=8.5;jumpY=.02}
+};
 $('run').onclick=()=>{
  running=!running;
  $('run').classList.toggle('on',running);
@@ -708,7 +712,8 @@ onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return;
  if(e.code==='KeyR'){if(!e.repeat)$('run').click();return}
  if(e.code==='KeyE'||e.code==='KeyF'){if(!e.repeat)$(e.code==='KeyE'?'wave':'face').click();return}
- if(e.code==='Space'||e.code==='Escape'){e.preventDefault();if(!e.repeat)e.code==='Escape'?go(0):$('mode').click();return}
+ if(e.code==='Space'){e.preventDefault();if(walk){$('jumpBtn').click()}else if(!e.repeat){$('mode').click()}return}
+ if(e.code==='Escape'){e.preventDefault();if(!e.repeat)go(0);return}
  keys[e.code]=1
 };onkeyup=e=>keys[e.code]=0;onblur=()=>{keys={};joy=[0,0];pointers.clear()};
 function resize(){
@@ -721,6 +726,7 @@ onresize=resize;
 let activities;let last=0,shadowX=0,shadowZ=0;
 function tick(t){
  const dt=Math.min(.09,(t-last)/1000);last=t;
+ if(jumpY>0||jumpV>0){jumpV-=22*dt;jumpY+=jumpV*dt;if(jumpY<=0){jumpY=0;jumpV=0}}
  if(travel){
  let {from,to,time,duration,height}=travel,u=clamp((t-time)/duration,0,1),v=u*u*(3-2*u);
  for(let k in to)pos[k]=from[k]+v*(to[k]-from[k]);
