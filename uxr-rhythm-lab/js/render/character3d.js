@@ -237,6 +237,23 @@
       p.nod = 0.2 * b; p.hry = 0.18 * Math.sin(ph * PI / 2); p.srz = 0.05 * Math.sin(ph * PI);
       p.L = [0.4, 0.04 + 0.36 * b, 0.08]; p.R = [-0.18, 0.06, 0.4];
       return p;
+    },
+    reggae(ph) {
+      const p = P0(), off = ph - 0.14;
+      const sw = Math.sin(off * Math.PI * 0.5);
+      const bob = Math.abs(Math.sin((off + 0.5) * Math.PI));
+      const drop = Math.max(0, Math.cos(((ph % 4) - 2) * Math.PI * 0.5));
+      p.hx = sw * 0.085;
+      p.hy = -0.025 * bob - 0.03 * drop;
+      p.hrz = sw * 0.09;
+      p.hry = sw * 0.14;
+      p.srx = 0.03 + 0.02 * bob;
+      p.sry = -sw * 0.12;
+      p.srz = -sw * 0.065;
+      p.tilt = sw * 0.06;
+      p.nod = 0.09 * bob;
+      p.L = [0.22 + 0.06 * sw, 0.08 + 0.10 * bob, 0.16];
+      return p;
     }
   };
   C.DANCE = DANCE;
@@ -251,6 +268,7 @@
   const MOVES = {
     // 舒缓（晨光 / Lo-fi）
     sway: DANCE.sway,
+    reggae: DANCE.reggae,
     conduct(ph) {
       const p=DANCE.sway(ph), a=PI*ph/2, lift=.5+.5*Math.sin(a-.6);
       p.L=[.40+.18*Math.cos(a),.04+.31*lift+.055*Math.cos(ph*2*PI),.23+.12*Math.sin(a)];
@@ -319,6 +337,7 @@
     step: ['stepKick','stepSpin','glide','step','glide','stepPoint'],
     drive: ['drive', 'driveReach', 'drive', 'driveLean', 'driveReach', 'driveSpin'],
     hype: ['hype', 'hypeMic', 'hypePump', 'hype', 'hypeMic', 'hypeSpinJump'],
+    reggae: ['reggae', 'listen', 'swayWave', 'reggae', 'swayCheek', 'reggae'],
     idle: ['idleWave','idleLook','listen','idleStretch','idle','conduct']
   };
   function famPose(fam, ph) {

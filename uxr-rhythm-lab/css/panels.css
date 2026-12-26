@@ -248,3 +248,151 @@ body:not(.is-playing) .playhud{display:none}
   .sheet-head{padding:12px}
   .view-play .actions #btnView{display:flex}
 }
+
+/* ===== 钢琴独奏 / 多轨创作台 ===== */
+.studio-sheet {
+  width: min(920px, 95vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.st-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.st-bpm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-bpm input {
+  width: 64px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font-family: var(--mono);
+}
+.st-progress {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.st-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--glow));
+  transition: width 0.05s linear;
+}
+.st-lesson {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.02));
+}
+.st-lesson-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.st-lesson-tip { margin: 6px 0 10px; font-size: 13px; color: var(--muted); }
+.st-patterns-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.st-patterns { display: flex; flex-wrap: wrap; gap: 6px; }
+.st-tracks { display: flex; flex-direction: column; gap: 8px; }
+.st-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+.st-track.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.st-track-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 140px;
+}
+.st-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--dim);
+}
+.st-track.active .st-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.st-inst {
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  background: var(--panel-strong);
+  color: var(--ink);
+  font-size: 12px;
+}
+.st-vol { width: 76px; accent-color: var(--accent); }
+.st-sm { padding: 5px 9px; font-size: 12px; }
+.btn.on-good { border-color: var(--good); color: var(--good); }
+.btn.on-warn { border-color: var(--warn); color: var(--warn); }
+.btn.is-rec { border-color: #ff5a5f; color: #ff5a5f; background: rgba(255, 90, 95, 0.14); }
+
+.st-piano {
+  display: flex;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.25);
+  overflow-x: auto;
+}
+.st-key {
+  flex: 1;
+  min-width: 44px;
+  height: 112px;
+  border-radius: 8px;
+  border: 1px solid var(--line2);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 10px;
+  cursor: pointer;
+  font-size: 11px;
+  transition: transform 0.06s ease, background 0.1s ease;
+}
+.st-key.white { background: rgba(255, 255, 255, 0.92); color: #1b1530; }
+.st-key.black { background: #1c1630; color: #dcd4f5; height: 80px; }
+.st-key.hit { transform: translateY(2px); background: var(--accent); color: #120d22; }
+.st-pads { display: flex; gap: 10px; }
+.st-pad {
+  flex: 1;
+  padding: 26px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line2);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.st-pad:active { background: var(--accent); color: #120d22; }

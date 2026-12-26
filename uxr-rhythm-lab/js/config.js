@@ -164,6 +164,108 @@
         snare: [0, 0, 0, 0, 1, 0, 0, .35, 0, .3, 0, 0, 1, 0, 0, .4],
         hat:   [.5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .2, .5, .25],
         ohat: null,
+      },
+      reggae: {
+        id: 'reggae', name: '雷鬼 · 热带晚霞', en: 'Reggae Sunset',
+        bpm: 78, swing: 0.14, mood: 'soothe', valence: 0.65, arousal: 0.32,
+        drumDensity: 0.48, density: 0.60, sixteenth: false, seed: 31,
+        dance: 'reggae', fill: false, melRange: [62, 79],
+        palette: { bg1: '#173b2e', bg2: '#c2553e', accent: '#d89c3b', glow: '#f4c56a', warm: '#ffe0a3' },
+        chords: [
+          { name: 'G',  q: 0.5, notes: [55, 59, 62, 67], bass: 43 },
+          { name: 'D',  q: 0.5, notes: [50, 54, 57, 62], bass: 38 },
+          { name: 'Em', q: 0.5, notes: [52, 55, 59, 64], bass: 40 },
+          { name: 'C',  q: 0.5, notes: [48, 52, 55, 60], bass: 36 }
+        ],
+        kick:  [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+        snare: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+        hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,0],
+        ohat:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0]
+      },
+      jazz: {
+        id: 'jazz', name: '爵士 · 蓝调酒廊', en: 'Lounge Jazz',
+        bpm: 104, swing: 0.26, mood: 'focus', valence: 0.35, arousal: 0.42,
+        drumDensity: 0.52, density: 0.66, sixteenth: false, seed: 47,
+        dance: 'step', fill: true, melRange: [62, 81],
+        palette: { bg1: '#14192d', bg2: '#2e2b5f', accent: '#f0b86e', glow: '#a9b6ff', warm: '#ffd9a0' },
+        chords: [
+          { name: 'Dm9',  q: 0.5, notes: [50, 53, 57, 60, 64], bass: 38 },
+          { name: 'G13',  q: 0.5, notes: [53, 59, 62, 64, 67], bass: 43 },
+          { name: 'Cmaj9',q: 0.5, notes: [48, 52, 55, 59, 62], bass: 36 },
+          { name: 'A7',   q: 0.5, notes: [55, 57, 61, 64],     bass: 45 }
+        ],
+        kick:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
+        snare: [0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,1,0],
+        hat:   [1,0,0,1, 1,0,0,1, 1,0,0,1, 1,0,0,1],
+        ohat:  [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,1]
+      },
+      rnb: {
+        id: 'rnb', name: 'R&B · 丝绒夜色', en: 'Velvet R&B',
+        bpm: 88, swing: 0.12, mood: 'soothe', valence: 0.4, arousal: 0.35,
+        drumDensity: 0.55, density: 0.64, sixteenth: true, seed: 53,
+        dance: 'sway', fill: true, melRange: [60, 79],
+        palette: { bg1: '#1d122d', bg2: '#4d2352', accent: '#f4a3c8', glow: '#b28dff', warm: '#ffc6de' },
+        chords: [
+          { name: 'E♭maj9', q: 0.5, notes: [51, 55, 58, 62, 65], bass: 39 },
+          { name: 'Cm9',    q: 0.5, notes: [48, 51, 55, 58, 62], bass: 36 },
+          { name: 'Fm9',    q: 0.5, notes: [53, 56, 60, 63, 67], bass: 41 },
+          { name: 'B♭13',   q: 0.5, notes: [56, 58, 62, 65, 67], bass: 46 }
+        ],
+        kick:  [1,0,0,1, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+        snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+        hat:   [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,0,1,0],
+        ohat:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,0]
+      },
+      easy: {
+        id: 'easy', name: '轻音乐 · 窗边微风', en: 'Window Breeze',
+        bpm: 70, swing: 0.04, mood: 'soothe', valence: 0.55, arousal: 0.08,
+        drumDensity: 0.12, density: 0.45, sixteenth: false, seed: 19,
+        dance: 'sway', fill: false, melRange: [64, 79],
+        palette: { bg1: '#12262e', bg2: '#2c5364', accent: '#a8e6cf', glow: '#dcedc1', warm: '#e6f5ec' },
+        chords: [
+          { name: 'C',  q: 0.5, notes: [48, 55, 60, 64], bass: 36 },
+          { name: 'G',  q: 0.5, notes: [47, 55, 59, 62], bass: 31 },
+          { name: 'Am', q: 0.5, notes: [45, 52, 57, 60], bass: 33 },
+          { name: 'F',  q: 0.5, notes: [41, 48, 53, 57], bass: 29 }
+        ],
+        kick:  [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+        snare: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+        hat:   [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+        ohat:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+      },
+      kids: {
+        id: 'kids', name: '儿歌 · 阳光游乐场', en: 'Sunny Playground',
+        bpm: 112, swing: 0, mood: 'release', valence: 0.85, arousal: 0.52,
+        drumDensity: 0.45, density: 0.62, sixteenth: false, seed: 11,
+        dance: 'step', fill: false, melRange: [64, 79],
+        palette: { bg1: '#1b2c4e', bg2: '#3f72af', accent: '#ffd166', glow: '#9ef0f0', warm: '#ffeaa7' },
+        chords: [
+          { name: 'C', q: 0.5, notes: [60, 64, 67], bass: 48 },
+          { name: 'F', q: 0.5, notes: [60, 65, 69], bass: 41 },
+          { name: 'G', q: 0.5, notes: [59, 62, 67], bass: 43 },
+          { name: 'C', q: 0.5, notes: [60, 64, 67], bass: 48 }
+        ],
+        kick:  [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+        snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+        hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+        ohat:  [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]
+      },
+      pop: {
+        id: 'pop', name: '流行 · 夏日汽水', en: 'Summer Pop',
+        bpm: 110, swing: 0.02, mood: 'release', valence: 0.72, arousal: 0.62,
+        drumDensity: 0.65, density: 0.72, sixteenth: false, seed: 23,
+        dance: 'step', fill: true, melRange: [64, 81],
+        palette: { bg1: '#1c1842', bg2: '#4e2f78', accent: '#ff90b3', glow: '#64dfdf', warm: '#ffd6e0' },
+        chords: [
+          { name: 'C',  q: 0.5, notes: [48, 55, 60, 64], bass: 36 },
+          { name: 'G',  q: 0.5, notes: [50, 55, 59, 62], bass: 43 },
+          { name: 'Am', q: 0.5, notes: [52, 57, 60, 64], bass: 45 },
+          { name: 'F',  q: 0.5, notes: [53, 57, 60, 65], bass: 41 }
+        ],
+        kick:  [1,0,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,0],
+        snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+        hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+        ohat:  [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,1]
       }
     },
 

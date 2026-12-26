@@ -11,7 +11,27 @@
     chartOn: true, nextPromptBar: 2, endAt: null,
     horizon: 2.4,   // 谱面需要提前 ~1.6s 出现在轨道上，所以音序要往前多算一点
     ahead: 0.14,    // 真正交给 Web Audio 排程的提前量（可被风格切换截断）
-    styles: STY
+    styles: STY,
+    paused: false
+  };
+
+  S.pause = function () {
+    if (!S.running || S.paused) return;
+    S.paused = true;
+    if (A.ctx && A.ctx.state === 'running') A.ctx.suspend().catch(() => {});
+    bus.emit('pauseChange', { paused: true });
+  };
+
+  S.resume = function () {
+    if (!S.running || !S.paused) return;
+    S.paused = false;
+    if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
+    bus.emit('pauseChange', { paused: false });
+  };
+
+  S.togglePause = function () {
+    if (S.paused) S.resume();
+    else S.pause();
   };
 
   S.drumDensity = st => RP.settings.arrangement === 'solo' || ['dawn','lofi'].includes(st.id) ? 0 : st.drumDensity;
@@ -44,6 +64,9 @@
     applyStyle('dawn', S.genTime, { source: 'start' });
   };
   S.start = function (mode) {
+    S.paused = false;
+    if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
+    bus.emit('pauseChange', { paused: false });
     const now = A.ctx.currentTime;
     S.chartOn = true;
     // 整局固定条件，切换观察面板不会中途改变玩法。
@@ -64,7 +87,13 @@
     applyStyle(first, S.genTime, { source: 'start' });
     TL.push(S.genTime, 'sessionStart', { mode: mode, cuePlan: S.cuePlan.slice() });
   };
-  S.stop = function () { if (S.running && !S.endAt) S.endAt = A.ctx.currentTime; S.running = false; S.mode = 'idle'; S.queue.length = 0; TL.clear(); };
+  S.stop = function () {
+    if (S.running && !S.endAt) S.endAt = A.ctx.currentTime;
+    S.running = false; S.mode = 'idle'; S.queue.length = 0; TL.clear();
+    S.paused = false;
+    if (A.ctx && A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
+    bus.emit('pauseChange', { paused: false });
+  };
 
   function applyStyle(id, t, info) {
     const prev = S.style, st = STY[id];
@@ -201,6 +230,7 @@
   }
 
   S.tick = function () {
+    if (S.paused) return;
     if (!A.ready) return;
     const now = A.ctx.currentTime;
     if (S.running) {

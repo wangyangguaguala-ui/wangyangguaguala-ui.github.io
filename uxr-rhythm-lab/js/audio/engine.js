@@ -108,6 +108,41 @@
     if (sparkle) { const s = osc('sine', U.mtof(m + 24), t + 0.02, t + 0.25), e3 = G(0); env(e3, t + 0.02, 0.07, 0.002, 0.2); s.connect(e3); e3.connect(A.sfx); e3.connect(A.verbSend); }
   };
   A.tick = function (t, pan) { const o = osc('sine', 920, t, t + 0.06), e = G(0), p = panNode(pan || 0); env(e, t, 0.06, 0.001, 0.04); o.connect(e); e.connect(p); p.connect(A.sfx); };
+  const KEY_BASE_MIDI = [60, 64, 67, 72];
+
+  A.keyTap = function (t, lane, grade, pitch) {
+    if (!ctx || A.muted) return;
+    const volSetting = (RP.settings && typeof RP.settings.keySfxVol === 'number')
+      ? RP.settings.keySfxVol
+      : 0.16;
+    if (volSetting <= 0.001) return;
+
+    const isHit = grade === 'perfect' || grade === 'great' || grade === 'good';
+    const pan = panNode((lane - 1.5) * 0.28);
+    const f = filt('lowpass', grade === 'perfect' ? 2600 : (isHit ? 1800 : 750), 0.7);
+    pan.connect(A.sfx);
+    f.connect(pan);
+
+    const midi = pitch ? Math.max(48, pitch - 12) : (KEY_BASE_MIDI[lane] || 64);
+    const hz = 440 * Math.pow(2, (midi - 69) / 12);
+
+    const g = G(1);
+    g.connect(f);
+
+    const peak = volSetting * (grade === 'perfect' ? 0.95 : grade === 'great' ? 0.75 : isHit ? 0.6 : 0.28);
+    const dur = grade === 'perfect' ? 0.055 : (isHit ? 0.042 : 0.025);
+    const o = osc(isHit ? 'triangle' : 'sine', isHit ? hz : 130, t, t + dur + 0.02);
+    o.connect(g);
+    env(g, t, peak, 0.002, dur);
+
+    if (grade === 'perfect') {
+      const g2 = G(1);
+      g2.connect(f);
+      const o2 = osc('sine', hz * 2, t, t + 0.032);
+      o2.connect(g2);
+      env(g2, t, peak * 0.3, 0.001, 0.028);
+    }
+  };
   A.thud = function (t) {
     const o = ctx.createOscillator(), e = G(0); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(62, t + 0.12);
     env(e, t, 0.16, 0.002, 0.14); o.connect(e); e.connect(A.sfx); o.start(t); o.stop(t + 0.2);

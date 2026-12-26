@@ -39,9 +39,15 @@
       const grade = ae <= N.W.perfect * m ? 'perfect' : ae <= N.W.great * m ? 'great' : 'good';
       best.state = 1; best.err = err; best.grade = grade;
       bus.emit('judge', { note: best, err: err, grade: grade, saved: ae > N.W.good, lane: lane, src: src });
+      if (RP.audio && RP.audio.keyTap && src !== 'bot') {
+        RP.audio.keyTap(RP.audio.now(), lane, grade, best.pitch);
+      }
       return best;
     }
     bus.emit('stray', { lane: lane, t: tj, src: src });
+    if (RP.audio && RP.audio.keyTap && src !== 'bot') {
+      RP.audio.keyTap(RP.audio.now(), lane, 'stray', null);
+    }
     return null;
   };
   N.update = function (vNow) {

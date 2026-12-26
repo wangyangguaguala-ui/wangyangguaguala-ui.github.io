@@ -41,6 +41,8 @@
     const tag = (e.target && e.target.tagName) || '';
     if (/INPUT|SELECT|TEXTAREA/.test(tag)) { if (e.key === 'Escape') e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (RP.studio && RP.studio.open) return;
+    if (RP.seq && RP.seq.paused && e.code !== 'Escape') return;
     const code = e.code, G = RP.game, PN = RP.panels;
     if (RP.report.open) {
       if (code === 'Escape') { e.preventDefault(); RP.report.hide(); }
@@ -81,7 +83,13 @@
       case 'Escape':
         if (PN.drawerOpen) PN.toggleDrawer(false);
         else if (PN.guide) PN.toggleGuide(false);
-        else if (G.active) G.abort();
+        else if (RP.playlist && RP.playlist.open) {
+          e.preventDefault();
+          RP.playlist.toggle(false);
+        } else if (G.active) {
+          e.preventDefault();
+          RP.seq.togglePause();
+        }
         break;
       default: if (e.key === '?') PN.help(true);
     }

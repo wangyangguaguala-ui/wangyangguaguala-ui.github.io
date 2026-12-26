@@ -41,6 +41,9 @@
     <button class="btn ghost" id="btnView" type="button" title="切换玩家视角 / 研究者视角">研究者视角<kbd>V</kbd></button>
     <button class="btn ghost lab-only" id="btnGuide" type="button">⏱ 2 分钟导览<kbd>G</kbd></button>
     <button class="btn ghost" id="btnDrawer" type="button">项目与方法<kbd>P</kbd></button>
+    <button class="btn ghost" id="btnPlaylist" type="button" title="打开多风格歌单">歌单</button>
+    <button class="btn ghost" id="btnStudio" type="button" title="打开无背景音乐的多轨独奏创作台">🎹 创作台</button>
+    <button class="btn ghost" id="btnPause" type="button" hidden title="暂停 / 继续（Esc）">⏸ 暂停<kbd>Esc</kbd></button>
     <button class="btn primary" id="btnReport" type="button">演出回顾<kbd>R</kbd></button>
     <button class="btn icon" id="btnMute" type="button" title="静音（M）" aria-label="静音">🔊</button>
     <button class="btn icon mono" id="btnTier" type="button" title="画质：自动（L 切换）">AUTO</button>
@@ -178,6 +181,8 @@
       <button class="btn primary big" id="btnStart" type="button">▶　开始演出<kbd>Space</kbd></button>
       <button class="btn ghost big" id="btnDemo" type="button">看演出</button>
       <button class="btn ghost big" id="btnFree" type="button">自由点歌</button>
+      <button class="btn ghost big" id="btnIntroPlaylist" type="button">多风格歌单</button>
+      <button class="btn ghost big" id="btnIntroStudio" type="button">钢琴创作台</button>
     </div>
     <p class="privacy">约 100 秒 · 操作数据仅在本机用于演出回顾</p>
     <div class="intro-foot">
@@ -265,7 +270,81 @@
 <script src="js/ui/hud.js"></script>
 <script src="js/ui/panels.js"></script>
 <script src="js/ui/report.js"></script>
+<script src="js/audio/looper.js"></script>
+<script src="js/ui/studio.js"></script>
+<script src="js/ui/playlist.js"></script>
 <script src="js/ui/input.js"></script>
 <script src="js/main.js"></script>
+<aside id="playlistDrawer" class="drawer playlist-drawer" aria-label="多风格歌单" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <p class="eyebrow" style="margin:0;font-size:11px;color:var(--accent)">PLAYLIST · 风格曲库</p>
+      <h3 style="margin:2px 0 0;font-size:16px">选择曲目与律动</h3>
+    </div>
+    <button class="btn icon" id="btnPlaylistClose" type="button" aria-label="关闭歌单">✕</button>
+  </div>
+  <div class="pl-filters" id="playlistFilters" role="tablist" aria-label="按风格筛选"></div>
+  <div class="pl-sfx">
+    <label for="keySfxRange">击键触感音效</label>
+    <input id="keySfxRange" type="range" min="0" max="40" step="2" value="16" />
+    <span class="mono" id="keySfxVal">16%</span>
+  </div>
+  <div class="drawer-body pl-list" id="playlistList"></div>
+  <p class="drawer-foot">选歌后背景色调与角色动作同步切换 · <kbd>Esc</kbd> 收起</p>
+</aside>
+
+<div id="pauseModal" class="modal pause-modal" hidden role="dialog" aria-modal="true" aria-label="演出已暂停">
+  <div class="sheet pause-sheet">
+    <p class="eyebrow">PAUSED · 已暂停</p>
+    <h2 id="pauseTitle">休息一下</h2>
+    <p class="pause-sub" id="pauseMeta">当前进度已冻结，音频时钟已挂起</p>
+    <div class="pause-actions">
+      <button class="btn primary big" id="btnResume" type="button">▶ 继续演奏<kbd>Esc</kbd></button>
+      <button class="btn ghost" id="btnRestart" type="button">↻ 重新开始</button>
+      <button class="btn ghost" id="btnBackSongs" type="button">♫ 换一首歌</button>
+      <button class="btn ghost danger" id="btnPauseQuit" type="button">结束并返回首页</button>
+    </div>
+  </div>
+</div>
+
+<div id="studioModal" class="modal studio-modal" hidden role="dialog" aria-modal="true" aria-label="钢琴独奏多轨创作台">
+  <div class="sheet studio-sheet">
+    <div class="sheet-head">
+      <div>
+        <p class="eyebrow">SOLO STUDIO · 自由创作</p>
+        <h2>多轨循环创作台</h2>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="stLessonToggle" type="button">🎓 作曲引导</button>
+        <button class="btn ghost" id="stExportJson" type="button">保存工程 .json</button>
+        <label class="btn ghost" style="cursor:pointer">导入 .json<input id="stImportJson" type="file" accept=".json" hidden /></label>
+        <button class="btn primary" id="stExportAudio" type="button">● 完整录制作品</button>
+        <button class="btn icon" id="stClose" type="button" aria-label="关闭创作台">✕</button>
+      </div>
+    </div>
+
+    <div class="st-toolbar">
+      <button class="btn primary" id="stPlay" type="button">▶ 播放循环</button>
+      <button class="btn ghost" id="stPause" type="button" disabled>⏸ 暂停</button>
+      <button class="btn ghost" id="stRec" type="button">● 叠录</button>
+      <button class="btn ghost on-good" id="stMetro" type="button">节拍器</button>
+      <label class="st-bpm">BPM <input id="stBpm" type="number" min="50" max="180" value="92" /></label>
+      <button class="btn ghost" id="stAddTrack" type="button">+ 新建音轨</button>
+    </div>
+
+    <div class="st-progress"><i id="stPlayhead"></i></div>
+
+    <section class="st-lesson" id="stLesson"></section>
+
+    <div class="st-patterns-wrap">
+      <span>常见节奏型（写入当前音轨）：</span>
+      <div class="st-patterns" id="stPatterns"></div>
+    </div>
+
+    <div class="st-tracks" id="stTracks"></div>
+
+    <div class="st-keys-wrap" id="stKeys"></div>
+  </div>
+</div>
 </body>
 </html>
