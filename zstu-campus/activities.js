@@ -83,7 +83,8 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
  }
 
  let total=0,bestRace=0,prev,oldCode='',host='',state={seats:[],moves:[],winner:null,race:{}},rev=0,seen=-1,lastSend=0;
- let view='',voice=null;
+ let view='',voice=null,lastChat=0;
+ const chatSeen=new Map();
  function cancelVoice(){
   const pending=voice;voice=null;
   if(!pending)return;
@@ -112,6 +113,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
  };
 
  function line(id,text,audio){
+  if(friends.muted?.has(id))return;
   const box=make('div','',feed);box.className='activity-toast';
   const head=make('div','',box);head.className='activity-toast-head';
   make('span',name(id)+' · '+text,head);
@@ -130,7 +132,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   while(feed.children.length>3)feed.firstChild.remove();
  }
 
- function send(type,data={}){if(!live())return toast('请先创建或加入「一起逛」房间');const e={type,...data};if(host===me)apply(me,e);else if(type==='seat'||type==='raceJoin'||type==='checkpoint')room.send(e,{...friends.player,x:pos.x,z:pos.z});else room.send(e)}
+ function send(type,data={}){if(!live())return toast('请先进入公共大厅或邀请房');const e={type,...data};if(host===me)apply(me,e);else if(type==='seat'||type==='raceJoin'||type==='checkpoint')room.send(e,{...friends.player,x:pos.x,z:pos.z});else room.send(e)}
  function broadcast(){rev++;room.send({type:'state',state,rev})}
  function finish(){
   const m=state.moves.at(-1);if(m===undefined)return;
@@ -145,8 +147,11 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
  }
  function apply(id,e){
   if(!e||typeof e.type!=='string'||![me,...room.players.keys()].includes(id))return;
-  if(e.type==='chat'&&typeof e.text==='string'&&e.text.length<=240){line(id,e.text);return}
-  if(e.type==='voice'&&typeof e.audio==='string'&&e.audio.length<360000&&/^data:audio\/(webm|ogg|mp4)(;codecs=[a-z0-9-]+)?;base64,[A-Za-z0-9+/=]+$/.test(e.audio)){line(id,'语音消息',e.audio);return}
+  if(e.type==='chat'&&typeof e.text==='string'&&e.text.length<=240){
+   const now=Date.now();if(room.public&&now-(chatSeen.get(id)||0)<1200)return;
+   chatSeen.set(id,now);line(id,e.text);return
+  }
+  if(e.type==='voice'&&!room.public&&typeof e.audio==='string'&&e.audio.length<360000&&/^data:audio\/(webm|ogg|mp4)(;codecs=[a-z0-9-]+)?;base64,[A-Za-z0-9+/=]+$/.test(e.audio)){line(id,'语音消息',e.audio);return}
   if(host!==me)return;
   let changed=true;
   if(e.type==='seat'&&near(id,BOARD_POS.x,BOARD_POS.z,25)&&state.seats.length<2&&!state.seats.includes(id)){state.seats.push(id);state.moves=[];state.winner=null}
@@ -239,26 +244,29 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   }
   if(!live()&&(view==='chat'||view==='board')){
    make('h2',view==='chat'?'房间聊天':'双人五子棋',dialog);
-   make('p','创建房间并把邀请链接发给朋友，或用朋友的链接加入。',dialog);
-   button('一起逛 · 打开房间',dialog,()=>{dialog.close();$('invite').click()});
+   make('p','进入公共大厅和其他访客一起玩，或创建邀请房只和朋友一起逛。',dialog);
+   button('一起逛 · 选择大厅或邀请房',dialog,()=>{dialog.close();$('invite').click()});
    return
   }
   if(view==='chat'){
-   make('h2','房间聊天',dialog);
-   make('p','文字消息显示 5 秒后自动消失，语音条播放完自动收起。',dialog);
+   make('h2',room.public?'大厅聊天':'房间聊天',dialog);
+   make('p',room.public?'大厅里的所有访客都能看到你的消息。请友善发言，不要透露个人信息。可在「一起逛」名单里屏蔽某人的消息。':'文字消息显示 5 秒后自动消失，语音条播放完自动收起。',dialog);
    const input=make('input','',dialog);input.maxLength=240;input.placeholder='说点什么…';
    input.onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();sendBtn.click()}};
    const feedback=make('p','',dialog);
    const sendBtn=button('发送',dialog,async()=>{
     const text=input.value.trim(),code=room.code;
     if(!text)return;
+    if(room.public&&Date.now()-lastChat<1500){feedback.textContent='发得有点快，稍等一下再发';return}
     sendBtn.disabled=true;
     const sent=await room.send({type:'chat',text});
     sendBtn.disabled=false;
     if(!sent||code!==room.code){feedback.textContent='发送失败，请检查房间连接';return}
+    lastChat=Date.now();
     line(me,text);feedback.textContent='已发送';
     if(input.value.trim()===text)input.value=''
    });
+   if(room.public){make('small','语音消息只在邀请房开放。',dialog);return}
    const label='录制语音（最多 8 秒）';
    const voiceBtn=button(label,dialog,async()=>{
     if(voice){if(voice.recorder?.state==='recording')voice.recorder.stop();return}
@@ -305,7 +313,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
    make('p',state.winner?(state.winner==='draw'?'和棋':name(state.winner)+' 获胜'):state.seats.length===2?'轮到 '+name(state.seats[state.moves.length%2]):'两人入座后开始，其他人可以围观',dialog);
    const board=make('div','',dialog);board.className='activity-board';
    for(let i=0;i<225;i++){const turn=state.moves.indexOf(i);const b=button(turn<0?'':turn%2?'○':'●',board,()=>send('move',{cell:i}));b.setAttribute('aria-label','第'+(Math.floor(i/15)+1)+'行第'+(i%15+1)+'列');b.disabled=turn>=0||state.seats[state.moves.length%2]!==me||state.seats.length!==2||!!state.winner}
-   make('small','关闭可退出围观。玩家离开房间时棋局重置。',dialog)
+   make('small',room.public?'大厅里任何靠近棋桌的访客都可以入座。关闭可退出围观，玩家离开时棋局重置。':'关闭可退出围观。玩家离开房间时棋局重置。',dialog)
   }
   if(view==='race'){
    make('h2','万人体育场 · 绕圈跑步赛',dialog);
@@ -392,6 +400,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
    if(soloRace?.finish)soloRace=null;
    cancelVoice();
    oldCode=room.code;state={seats:[],moves:[],winner:null,race:{}};host='';seen=-1;feed.replaceChildren();
+   chatSeen.clear();
    pendingUntil=0;prevRemoteFinish=0;
    if(!soloRace){clearInterval(countdownTimer);countdownEl.hidden=true}
    if(dialog.open)dialog.close()
@@ -405,7 +414,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   if(prev&&walk&&!travel){const d=Math.hypot(pos.x-prev.x,pos.z-prev.z);if(d<dt*18&&d>0)total+=d}
   prev={x:pos.x,z:pos.z};
   meter.textContent='已行 '+(total/1000).toFixed(3)+' km';
-  active.textContent=live()?'在线 '+(room.players.size+1)+' 人':'单人漫游';
+  active.textContent=live()?(room.public?'大厅 ':'房间 ')+(room.players.size+1)+' 人':'单人漫游';
   if(t-saved>5000){saved=t;try{localStorage.setItem('campus-distance',String(total))}catch{}}
 
   // Update physical location pins

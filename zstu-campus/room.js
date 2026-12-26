@@ -1,4 +1,5 @@
-// Transient, invite-only sessions. The fragment is never included in the MQTT topic.
+// Transient sessions: one shared public hall plus invite rooms whose key stays in the URL fragment.
+const PUBLIC_ROOM='0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 function roomToken(){
  return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
 }
@@ -106,7 +107,7 @@ function campusRoom(onPlayers,onStatus){
    if(packet.length>400000||channel!==net||phase!=='online'||!net.client.connected)return false;
    net.client.publish(net.topic,packet,{qos:1,retain:false});return true
   }catch{return false}
- },start,leave,players,get phase(){return phase},get code(){return code},pose(p){
+ },start,leave,players,get phase(){return phase},get code(){return code},get public(){return code===PUBLIC_ROOM},pose(p){
   if(!pose||pose.profile!==p.profile||pose.wave!==p.wave||pose.x!==p.x||pose.z!==p.z||pose.yaw!==p.yaw||pose.speed!==p.speed)dirty=true;
   pose=p
  }}

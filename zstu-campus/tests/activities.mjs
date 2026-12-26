@@ -21,7 +21,7 @@ const room={
 const context={
  document,friends:{room,player:{profile:{name:'我'}}},
  T:new Proxy({},{get:()=>Element}),scene:new Element(),groundAt:()=>0,
- pos:{x:421,z:352},walk:false,travel:null,addEventListener(){},clearInterval,clearTimeout,
+ pos:{x:421,z:352},walk:false,travel:null,addEventListener(){},clearInterval,clearTimeout,setTimeout:()=>0,
  navigator:{mediaDevices:{getUserMedia:()=>new Promise(resolve=>{resolveMic=resolve})}},
  go(index){assert.equal(index,4)}
 };
@@ -57,4 +57,16 @@ resolveMic({getTracks:()=>[{stop(){stopped=true}}]});
 await pending;
 assert.ok(stopped);
 assert.equal(last.type,'state');
-console.log('五子棋轮次、首格五连、旁观、换先、离房清场、换房取消录音通过');
+const feed=body.children.find(el=>el.className==='activity-feed');
+room.players.set('d',{joinedAt:5});
+room.public=true;room.code='hall';
+activities.tick(4020,.016);
+receive('d',{type:'chat',text:'你好'});
+receive('d',{type:'chat',text:'刷屏'});
+receive('d',{type:'voice',audio:'data:audio/webm;base64,AAAA'});
+assert.equal(feed.children.length,1);
+context.friends.muted=new Set(['d']);
+await new Promise(resolve=>setTimeout(resolve,1250));
+receive('d',{type:'chat',text:'已屏蔽'});
+assert.equal(feed.children.length,1);
+console.log('五子棋轮次、首格五连、旁观、换先、离房清场、换房取消录音、大厅限频与屏蔽通过');

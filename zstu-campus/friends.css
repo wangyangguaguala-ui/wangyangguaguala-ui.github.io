@@ -16,6 +16,8 @@ dialog{max-height:94dvh;overflow:auto;touch-action:pan-y}
 .endrow{justify-content:flex-end;margin-top:16px}
 #list>div{justify-content:space-between;margin:6px 0;border-bottom:1px solid #24534120;padding:6px 0}
 #list>div button{background:#e6f2dc;height:30px;font-size:12px}
+#list>div button:first-of-type{margin-left:auto}
+.endrow{flex-wrap:wrap}
 #nickname,#link{margin:6px 0 10px;width:100%;font:inherit;padding:8px 13px;border:1px solid #afc8b4;background:#fff;border-radius:10px;color:#21443e;user-select:text}
 .picks{margin:12px 0}
 .picks button{flex:1;min-width:0;height:33px;padding:0 4px;font-size:13px;background:#ecf0e7}
