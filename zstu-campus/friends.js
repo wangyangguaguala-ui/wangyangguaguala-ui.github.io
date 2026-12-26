@@ -36,7 +36,7 @@ function setupFriends(){
  function lobby(){
   let s=room.phase,n=room.players.size+1,live=s==='online',busy=s==='joining'||s==='retry';
   $('count').textContent=live?n+' 人在线':busy?'连接中':s==='failed'?'重试联机':incoming()?'加入房间':'一起逛';
-  $('state').textContent=({offline:incoming()?'朋友邀请你来下沙校区，加入后你们就能互相看见。':'创建房间，把邀请链接发给朋友，就能一起逛校园。',joining:'正在连接房间…',retry:'暂时连不上中转服务，正在重试。你仍然可以单人漫游。',failed:'连接失败。请确认使用 HTTPS 访问，或换一个网络重试。',online:n===1?'你已进入房间，把下方链接发给朋友吧。':n+' 人在线 · 点击「去会合」就能来到朋友身边。'})[s];
+  $('state').textContent=({offline:incoming()?'朋友邀请你来下沙高教园区，加入后你们就能互相看见。':'创建房间，把邀请链接发给朋友，就能一起逛高教园区。',joining:'正在连接房间…',retry:'暂时连不上中转服务，正在重试。你仍然可以单人漫游。',failed:'连接失败。请确认使用 HTTPS 访问，或换一个网络重试。',online:n===1?'你已进入房间，把下方链接发给朋友吧。':n+' 人在线 · 点击「去会合」就能来到朋友身边。'})[s];
   $('join').textContent=live?'复制邀请链接':s==='failed'?'重新连接':incoming()?'加入房间':'创建房间';
   $('join').hidden=busy;$('leave').hidden=s==='offline'&&!incoming();$('sharepanel').hidden=!live;
   $('link').value=live?location.href:'';
@@ -119,18 +119,7 @@ function setupFriends(){
   if(visible)a.tag.style.transform='translate('+Math.round((projected.x+1)*innerWidth/2)+'px,'+Math.round((1-projected.y)*innerHeight/2)+'px) translate(-50%,-100%)'
  }
  function floorAt(x,z){
-  if(z<134){
-   if(Math.abs(x-633)<22&&z>=59&&z<109||Math.abs(x-916)<25&&z>=74&&z<110||Math.abs(x-1149)<28&&z>=104&&z<124)return .145;
-   return .075
-  }
-  if(z<155||x<202||x>826){
-   if(z>147&&(Math.abs(x-424)<16||Math.abs(x-636)<9)||x>815&&x<835&&Math.abs(z-324)<12||x>193&&x<211&&Math.abs(z-361)<9)return .103;
-   return -.158
-  }
-  if(Math.hypot(x-424,z-326)<52)return .29;
-  if(Math.abs(x-424)<13.8&&Math.abs(z-460)<20)return .35;
-  if(Math.hypot(x-705,z-405)<53||Math.hypot(x-769,z-231)<51)return .27;
-  return .105
+  return groundAt(x,z)
  }
  function draw(t,dt){
   const dx=pos.x-player.x,dz=pos.z-player.z,len=Math.hypot(dx,dz);
@@ -158,7 +147,7 @@ function setupFriends(){
   const vx=Math.sin(a),vz=Math.cos(a);
   for(let r=.45;r<dist;r+=.23){
    const X=x+vx*r,Z=z+vz*r;
-   if(walls.some(([cx,cz,w,d])=>Math.abs(X-cx)<w/2+.18&&Math.abs(Z-cz)<d/2+.18)){
+   if(hitsWall(X,Z,.18)){
     if(indoors){dist=Math.max(.48,r-.27);b=Math.min(.23,b)}else b=Math.max(b,Math.acos(Math.min(1,(r-.29)/dist)));break
    }
   }

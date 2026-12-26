@@ -57,4 +57,23 @@ nav #gates:hover,nav #life:hover{background:#136650;color:white}
 
 #labels .neighbor{background:#28445df0;padding:0 12px}
 #labels .homePin{background:#b64d29}
+#stops{background:#fff1c9;color:#7b4a14}
+#stops:hover{background:#126654;color:#fff}
+#districts{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);display:none;gap:2px;max-width:min(660px,94vw);padding:5px;overflow-x:auto;scrollbar-width:none;z-index:5;border-radius:26px}
+#districts::-webkit-scrollbar{display:none}
+body.region #districts{display:flex}
+#districts button{height:34px;font-size:13px;padding:0 13px;background:#e8f0e4}
+#districts button:hover{background:#126654;color:white}
+body.region #hint{bottom:136px}
 @media(max-width:480px){nav.glass button{font-size:clamp(11px,3.1vw,14px);padding:0 1.5vw}nav.glass{gap:0}nav.glass #mode{padding:0 1.8vw}#labels .neighbor{padding:0 6px}}
+@media(max-width:750px){
+ #districts{bottom:74px;max-width:96vw;padding:4px}
+ #districts button{height:32px;font-size:12px;padding:0 10px}
+ body.region #hint{bottom:122px}
+ #friends{max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+ #friends::-webkit-scrollbar{display:none}
+ header{max-width:calc(100vw - 172px)}
+ header>div{min-width:0;overflow:hidden}
+ header strong,header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ header small{letter-spacing:.08em}
+}
