@@ -38,3 +38,19 @@ body:has(#stylist[open]) :is(nav,#hint,#friends,#tags,#emotes,#stick,#map){visib
  #stylist .endrow{margin-top:0}
 }
 @media (max-height:550px){#friends{top:72px}#emotes{bottom:65px}#stylist{padding:14px;min-width:270px}#stylist h2{display:none}.picks{margin:9px 0}}
+
+#jump{width:min(500px,93vw);padding:23px}
+#jump h2{margin-bottom:5px}
+#jump p{font-size:13px;margin:7px 0 16px}
+#jump #exitJump{height:34px;background:#e6f0e7}
+#jump #places{display:grid;grid-template-columns:1fr 1fr;gap:9px;border-radius:0;overflow:visible}
+#places button{float:none;justify-content:space-between;height:50px;background:#e9f0df;padding:0 16px;border-radius:14px}
+#places button:hover,#places button.on{background:#146452;color:white}
+#places button:after{content:'↗';font-weight:400}
+#places button[hidden]{display:none}
+#mini{width:min(460px,80vw)}
+#jump button{touch-action:manipulation}
+nav #gates{background:#f8e2b6;color:#784210}
+nav #life{background:#d8ecdb;color:#165843}
+nav #gates:hover,nav #life:hover{background:#136650;color:white}
+@media(max-width:750px){nav.glass{gap:0;justify-content:space-between}nav.glass button{font-size:clamp(11px,3.25vw,14px);padding:0 2.1vw}nav #mode svg{display:none}#jump #places button{font-size:13px;height:43px;padding:0 11px}.walk #mini{width:76vw}.walk #map{bottom:165px!important}}

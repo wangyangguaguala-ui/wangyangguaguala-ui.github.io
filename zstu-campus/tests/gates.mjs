@@ -13,7 +13,12 @@ const result=vm.runInNewContext(read('campus.js')+
    for(const delta of [0,1.16,-1.16,2.32,-2.32,3.48,-3.48,4.64,-4.64]){friends.offset=delta; const p=foot(i); if(!free(p.x,p.z))bad.push([presets[i][0],delta])}
  }
  const paths=[[[424,527],[396,527],[396,488],[405,488],[405,378],[424,378],[424,300]],
- [[844,329],[807,329]],[[430,137],[430,175]],[[637,140],[637,170]],[[185,360],[218,360]]];
+ [[844,329],[807,329]],[[430,137],[430,175]],[[637,140],[637,170]],[[185,360],[218,360]],
+ [[637,170],[637,120],[633,120],[633,66]],
+ [[636,144],[916,144],[916,81]],
+ [[636,144],[1149,144],[1149,112]],
+ [[636,144],[1284,144],[1284,127]],
+ [[704,143],[704,126]],[[1010,144],[1010,126]]];
  const hits=[];
  paths.forEach((pt,k)=>{
  for(let i=1;i<pt.length;i++){
@@ -26,4 +31,4 @@ const result=vm.runInNewContext(read('campus.js')+
 assert.equal(result.bad.length,0,JSON.stringify(result.bad));
 assert.equal(result.hits.length,0,JSON.stringify(result.hits));
 assert.ok(result.barriers.every(Boolean));
-console.log('校门路线、围墙碰撞和地标落脚点均通过');
+console.log('五处校门、三座食堂、宿舍路线、围墙碰撞和地标落脚点均通过');

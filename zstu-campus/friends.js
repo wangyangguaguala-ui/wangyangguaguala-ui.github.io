@@ -119,6 +119,10 @@ function setupFriends(){
   if(visible)a.tag.style.transform='translate('+Math.round((projected.x+1)*innerWidth/2)+'px,'+Math.round((1-projected.y)*innerHeight/2)+'px) translate(-50%,-100%)'
  }
  function floorAt(x,z){
+  if(z<134){
+   if(Math.abs(x-633)<22&&z>=59&&z<109||Math.abs(x-916)<25&&z>=74&&z<110||Math.abs(x-1149)<28&&z>=104&&z<124)return .145;
+   return .075
+  }
   if(z<155||x<202||x>826){
    if(z>147&&(Math.abs(x-424)<16||Math.abs(x-636)<9)||x>815&&x<835&&Math.abs(z-324)<12||x>193&&x<211&&Math.abs(z-361)<9)return .103;
    return -.158
@@ -146,17 +150,21 @@ function setupFriends(){
   const editing=$('stylist').open,portrait=editing?matchMedia('(max-width:840px) and (orientation:portrait)').matches:innerWidth/innerHeight<.91;
   const {a,x,z}=pos;
   let b=editing?.065:pos.b,dist=editing?3.9:portrait?5.9:5.7;
+  const nearGate=active===1&&Math.abs(x-424)<6&&z>518;
+  if(!editing&&nearGate)dist=portrait?8.1:7.25;
+  const indoors=[[633,84,25,31],[916,92,28,24],[1149,114,30,15]].some(([cx,cz,w,r])=>Math.abs(x-cx)<w&&Math.abs(z-cz)<r);
+  if(indoors)b=Math.min(.22,b);
   let h=(editing?1.14:1.77)+floorAt(x,z)-.105;
   const vx=Math.sin(a),vz=Math.cos(a);
   for(let r=.45;r<dist;r+=.23){
    const X=x+vx*r,Z=z+vz*r;
    if(walls.some(([cx,cz,w,d])=>Math.abs(X-cx)<w/2+.18&&Math.abs(Z-cz)<d/2+.18)){
-    b=Math.max(b,Math.acos(Math.min(1,(r-.29)/dist)));break
+    if(indoors){dist=Math.max(.48,r-.27);b=Math.min(.23,b)}else b=Math.max(b,Math.acos(Math.min(1,(r-.29)/dist)));break
    }
   }
   const d=dist*Math.cos(b);
   cam.position.set(x+d*vx,h+dist*Math.sin(b),z+d*vz);cam.rotation.set(-b,a,0,'YXZ');
-  cam.fov=editing?portrait?78:47:portrait?63:52;
+  cam.fov=editing?portrait?78:47:portrait?63:nearGate?60:52;
   if(editing&&portrait)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.19,innerWidth,innerHeight)
  }
  lobby();
