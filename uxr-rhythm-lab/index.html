@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#110c22">
+<title>星光合奏夜 · 阳呱呱 Rhythm Lab</title>
+<meta name="description" content="和阳呱呱一起，弹一首从晨光到星夜的钢琴曲。可切换弦乐合奏，在演出回顾中了解节奏体验研究。">
+<!--
+  ==================== 可替换信息（详细内容在 js/config.js） ====================
+  姓名/昵称：[你的名字]
+  目标岗位：用户研究实习生（偏定性访谈/混合研究/游戏或泛娱乐产品）
+  代表性项目/观察：[填入 1-2 个你做过的调研或小实验结论]
+  联系方式：[your.email@example.com] / [https://github.com/your-id] / [https://your-portfolio.link]
+  ==============================================================================
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23b79bff'/%3E%3Cpath d='M26 18v22a7 7 0 1 1-4-6.3V14l18-4v24a7 7 0 1 1-4-6.3V15z' fill='%23110c22'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/stage.css">
+<link rel="stylesheet" href="css/panels.css">
+</head>
+<body class="tier-high is-idle view-play">
+
+<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="fx" aria-label="节奏轨道：D F J K 四条轨道，可用键盘或点击轨道底部演奏"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div><b id="brandName">[你的名字]</b><small>RHYTHM LAB</small></div>
+  </div>
+  <div class="session" data-explain="实验流程：6 段风格、约 100 秒。5 次风格切换随机分配“有 / 无过渡提示”（被试内平衡），用来检验“切换后失误”是不是提示缺失造成的。">
+    <span class="chip lab-only" id="chipMode">待机</span>
+    <span class="chip strong" id="chipStyle">晨光序曲</span>
+    <span class="chip mono" id="chipBpm">76 BPM</span>
+    <div class="segbar" id="segBar" aria-label="实验进度"></div>
+    <span class="chip mono" id="chipTime">0:00</span>
+  </div>
+  <nav class="actions">
+    <button class="btn ghost" id="btnView" type="button" title="切换玩家视角 / 研究者视角">研究者视角<kbd>V</kbd></button>
+    <button class="btn ghost lab-only" id="btnGuide" type="button">⏱ 2 分钟导览<kbd>G</kbd></button>
+    <button class="btn ghost" id="btnDrawer" type="button">项目与方法<kbd>P</kbd></button>
+    <button class="btn primary" id="btnReport" type="button">演出回顾<kbd>R</kbd></button>
+    <button class="btn icon" id="btnMute" type="button" title="静音（M）" aria-label="静音">🔊</button>
+    <button class="btn icon mono" id="btnTier" type="button" title="画质：自动（L 切换）">AUTO</button>
+  </nav>
+</header>
+
+<!-- 玩家视角：只留下轻量的分数和三颗“宝石”；研究指标在研究者视角（V）里 -->
+<div class="playhud" id="playHud" aria-label="演出状态">
+  <div class="gems">
+    <div class="gem" style="--c:var(--flow)" title="心流：连贯地跟上节奏时会慢慢涨"><i id="pgFlowBar"></i><span>🌊 心流</span><b id="pgFlow">50</b></div>
+    <div class="gem" style="--c:var(--timing)" title="节奏：按得越准越高"><i id="pgTimingBar"></i><span>🎯 节奏</span><b id="pgTiming">—</b></div>
+    <div class="gem" style="--c:var(--insight)" title="灵感：回应观众应援、发现节奏规律时增加"><i id="pgInsightBar"></i><span>💡 灵感</span><b id="pgInsight">0</b></div>
+  </div>
+  <div class="score"><small>SCORE</small><b id="pScore">0</b><span id="pCombo"></span><em id="pHeart"></em></div>
+</div>
+
+<aside class="hud hud-left" id="hudLeft" aria-label="研究指标">
+  <div class="gauges">
+    <div class="gauge" data-explain="心流（Csikszentmihalyi）：挑战与技能匹配时上升，连续命中、高负荷下命中加分更多，失误扣分。下方标签按“挑战 × 技能”判断你处在心流 / 焦虑 / 无聊 / 放松哪一区。">
+      <div class="ring" id="ringFlow" style="--v:50;--c:var(--flow)"><span class="val" id="vFlow">50</span></div>
+      <div class="glabel"><b>Flow 心流</b><small id="flowBand">待机</small></div>
+    </div>
+    <div class="gauge" data-explain="节奏校准度：最近 20 次命中的平均绝对偏差换算成 0–100。判定用按键事件的硬件时间戳映射到音频时钟，所以掉帧不会让你“被判晚”。">
+      <div class="ring" id="ringTiming" style="--v:0;--c:var(--timing)"><span class="val" id="vTiming">—</span></div>
+      <div class="glabel"><b>Timing 校准</b><small id="timingSub">平均偏差 —</small></div>
+    </div>
+    <div class="gauge" data-explain="洞察分：意图提示答对 + 反应快 + 在“情绪冲突”提示下仍答对会加分；系统实时识别到你的行为模式（例如切换后集中失误）时，也会记一条“研究线索”。">
+      <div class="ring" id="ringInsight" style="--v:0;--c:var(--insight)"><span class="val" id="vInsight">0</span></div>
+      <div class="glabel"><b>Insight 洞察</b><small id="insightSub">线索 0 条</small></div>
+    </div>
+  </div>
+
+  <div class="metric" data-explain="认知负荷（Sweller）：由前方 2 秒音符密度、是否有意图提示（双任务）、切换后的余波、反拍段和最近失误率合成。负荷高时如果开启了“自适应容错”，判定窗口会自动放宽。">
+    <div class="mhead"><span>认知负荷</span><b id="mLoad">0%</b></div>
+    <div class="bar"><i id="barLoad"></i></div>
+    <small class="why" id="loadWhy">音符密度 · 双任务 · 切换余波</small>
+  </div>
+
+  <div class="metric" data-explain="情绪环形模型（Russell）：横轴效价（负—正），纵轴唤醒（低—高）。BPM、鼓点密度、调式、命中或失误、意图回应都会移动这个点，拖尾是最近 10 秒的轨迹。">
+    <div class="mhead"><span>唤醒 × 效价</span><b id="mAV">—</b></div>
+    <canvas id="avCanvas" width="232" height="128"></canvas>
+  </div>
+
+  <div class="metric" data-explain="预期违背：没有预告的风格切换、BPM 跳变、反拍段开始、与音乐情绪相反的提示，都会让它跳高再慢慢回落。它和“切换后 2 秒失误率”放在一起看，就能区分是“没料到”还是“跟不上”。">
+    <div class="mhead"><span>预期违背</span><b id="mEV">0</b></div>
+    <div class="bar ev"><i id="barEV"></i></div>
+    <small class="why" id="evWhy">等待刺激…</small>
+  </div>
+
+  <div class="minirow">
+    <div class="mini" data-explain="判定容错：基础 ±140ms，开启“自适应容错”后随认知负荷最多放宽 30%。“救回”是被放宽窗口挽救的命中次数。"><small>判定容错</small><b id="mTol">±140ms</b></div>
+    <div class="mini" data-explain="意图反应延迟：从提示出现到你回应的时间（RT）。一致提示和冲突提示的 RT 差，就是类 Stroop 的情绪一致性效应。"><small>意图 RT</small><b id="mRT">—</b></div>
+    <div class="mini" data-explain="节奏偏差：负数是系统性偏早，往往说明靠内部预期在打拍（习惯）；正数是偏晚，多半是在等视听线索才反应。"><small>节奏偏差</small><b id="mBias">—</b></div>
+    <div class="mini" data-explain="连击与命中率。"><small>连击 · 命中</small><b id="mCombo">0</b></div>
+  </div>
+
+  <div class="metric attrib" data-explain="行为归因（自动编码）：每次失误都按当时的情境打标签：切换后 2 秒、双任务中、反拍、高密度、后段疲劳，都不符合的记“未归因”。用来区分“玩家的问题”和“设计的问题”。">
+    <div class="mhead"><span>失误归因 · 实时编码</span><b id="mMiss">0</b></div>
+    <div id="attrBars" class="attr"></div>
+  </div>
+</aside>
+
+<aside class="hud hud-right" id="hudRight" aria-label="音频可视化">
+  <div class="panel" data-explain="实时频谱：Web Audio AnalyserNode，对数频率分桶。画质降级时 FFT 从 1024 降到 256，柱数也会减少。">
+    <div class="phead"><span>实时频谱</span><small id="specInfo">FFT 1024</small></div>
+    <canvas id="specCanvas" width="248" height="92"></canvas>
+  </div>
+  <div class="panel" data-explain="VU 表：左右声道 RMS 电平，带 VU 式的回落惯性和 1.2 秒峰值保持。">
+    <div class="phead"><span>VU 表</span><small id="vuDb" class="mono">-∞ dB</small></div>
+    <canvas id="vuCanvas" width="248" height="52"></canvas>
+  </div>
+  <div class="panel" data-explain="节拍脉冲灯：四拍、底鼓、军鼓、和弦切换、意图提示各一盏灯，跟音频时钟同步（不跟帧率走）。">
+    <div class="phead"><span>节拍脉冲</span><small id="beatInfo" class="mono">— / 4</small></div>
+    <div class="lamps">
+      <i class="lamp beat" data-b="0"></i><i class="lamp beat" data-b="1"></i><i class="lamp beat" data-b="2"></i><i class="lamp beat" data-b="3"></i>
+      <span class="sep"></span>
+      <i class="lamp k" id="lampKick"></i><i class="lamp s" id="lampSnare"></i><i class="lamp c" id="lampChord"></i><i class="lamp p" id="lampPrompt"></i>
+    </div>
+    <div class="lamplabels"><span>1</span><span>2</span><span>3</span><span>4</span><span></span><span>底鼓</span><span>军鼓</span><span>和弦</span><span>提示</span></div>
+  </div>
+  <div class="panel" data-explain="色彩响应 + 刺激属性：调色板跟风格走，色温跟效价走（越正越暖），亮度跟唤醒走。下面列出此刻的音高、鼓点密度、和弦，它们都是可以单独操纵的自变量。">
+    <div class="phead"><span>色彩响应 · 刺激属性</span></div>
+    <div class="swatches" id="swatches"><i></i><i></i><i></i><i></i></div>
+    <div class="stim">
+      <div><small>音高</small><b id="sPitch">—</b></div>
+      <div><small>鼓点密度</small><b id="sDrum">—</b></div>
+      <div><small>和弦</small><b id="sChord">—</b></div>
+      <div><small>色温</small><b id="sHue">—</b></div>
+    </div>
+  </div>
+  <div class="panel log" data-explain="研究日志：关键事件按时间自动记录并编码，结束后会写进报告的时间轴。">
+    <div class="phead"><span>研究日志</span><small>自动编码</small></div>
+    <ol id="logList"></ol>
+  </div>
+</aside>
+
+<button type="button" class="btn" id="endFree" hidden>结束点歌</button>
+<div id="songs" hidden aria-label="自由点歌"></div>
+<div id="promptCard" class="prompt" hidden>
+  <p class="pbadge">📣 观众应援</p>
+  <div class="pk"><span class="picon" id="pIcon">🌙</span><div><b id="pLabel">温柔</b><small id="pHint">按 Q 或 D+F 和弦</small></div></div>
+  <div class="ptimer"><i id="pTimer"></i></div>
+  <div class="pchips">
+    <button type="button" data-intent="soothe">🌙 温柔<kbd>Q</kbd></button>
+    <button type="button" data-intent="focus">🎯 专注<kbd>W</kbd></button>
+    <button type="button" data-intent="release">🔥 燃起<kbd>E</kbd></button>
+  </div>
+</div>
+<div id="cue" class="cue" hidden><small>下一首要来啦</small><b id="cueNum">4</b><span id="cueNext">→</span></div>
+<div id="banner" class="banner" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="marker" class="marker" hidden>💗 心动时刻 +1</div>
+
+<div class="keyhint" id="keyhint">
+  <span><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 音符落到琴键时按下，也可以直接点琴键</span>
+  <span class="challenge-only"><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> 回应应援</span>
+  <span><kbd>Space</kbd> 记下喜欢的瞬间</span>
+</div>
+<button id="heartBtn" class="btn" type="button">♡ 记下此刻</button>
+<section id="intro" class="intro" aria-label="开始">
+  <div class="intro-card">
+    <p class="overture">✦　PIANO CONCERT</p>
+    <h1>星光合奏夜</h1>
+    <p class="lead">和阳呱呱一起，从晨光弹到星夜。</p>
+    <div class="program">
+      <div class="parts" role="group" aria-label="选择编曲">
+        <button data-mix="ensemble" type="button" aria-pressed="true">钢琴与弦乐</button>
+        <button data-mix="solo" type="button" aria-pressed="false">钢琴独奏</button>
+      </div>
+      <button type="button" id="preview" aria-pressed="false"><span aria-hidden="true">♫</span> <span id="introMusic">试听</span></button>
+    </div>
+    <p class="play-tip">音符落下时，按 <kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd> 或轻点琴键。</p>
+    <p class="lab-only">本轮含观众应援，请按 Q / W / E 回应。</p>
+    <div class="intro-actions">
+      <button class="btn primary big" id="btnStart" type="button">▶　开始演出<kbd>Space</kbd></button>
+      <button class="btn ghost big" id="btnDemo" type="button">看演出</button>
+      <button class="btn ghost big" id="btnFree" type="button">自由点歌</button>
+    </div>
+    <p class="privacy">约 100 秒 · 操作数据仅在本机用于演出回顾</p>
+    <div class="intro-foot">
+      <button class="link" id="btnIntroDrawer" type="button">研究方法</button>
+      <span class="dot">·</span>
+      <button class="link" id="btnIntroGuide" type="button">两分钟导览 ↗</button>
+    </div>
+    <span id="introName" hidden>[你的名字]</span><span id="introTagline" hidden></span>
+  </div>
+</section>
+
+<aside id="drawer" class="drawer" aria-label="候选人档案、项目与方法论" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="profile" class="on" type="button">档案</button>
+      <button role="tab" data-tab="projects" type="button">用研项目</button>
+      <button role="tab" data-tab="methods" type="button">实验方法论</button>
+      <button role="tab" data-tab="lab" type="button">实验条件</button>
+    </div>
+    <button class="btn icon" id="btnDrawerClose" type="button" aria-label="关闭">✕</button>
+  </div>
+  <div class="drawer-body">
+    <section data-pane="profile" class="pane on" id="paneProfile"></section>
+    <section data-pane="projects" class="pane" id="paneProjects"></section>
+    <section data-pane="methods" class="pane" id="paneMethods"></section>
+    <section data-pane="lab" class="pane" id="paneLab"></section>
+  </div>
+  <p class="drawer-foot">音乐不会停，边听边看 · <kbd>P</kbd> / <kbd>Esc</kbd> 收起</p>
+</aside>
+
+<div id="report" class="modal" hidden role="dialog" aria-modal="true" aria-label="演出回顾与试玩洞察摘要">
+  <div class="sheet report-sheet">
+    <div class="sheet-head">
+      <div><p class="eyebrow">Encore · 演出回顾</p><h2>你的星光回忆</h2><small id="repMeta"></small></div>
+      <div class="sheet-actions">
+        <button class="btn primary" id="btnCopy" type="button">复制洞察摘要<kbd>C</kbd></button>
+        <button class="btn ghost" id="btnExportMd" type="button">导出 .md<kbd>E</kbd></button>
+        <button class="btn ghost" id="btnExportJson" type="button">原始数据 .json</button>
+        <button class="btn ghost" id="btnReplay" type="button">再来一局</button>
+        <button class="btn icon" id="btnReportClose" type="button" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="sheet-body" id="repBody"></div>
+  </div>
+</div>
+
+<div id="help" class="modal" hidden role="dialog" aria-modal="true" aria-label="快捷键">
+  <div class="sheet help-sheet">
+    <div class="sheet-head"><h2>快捷键 · 键盘优先，鼠标补充</h2><button class="btn icon" id="btnHelpClose" type="button" aria-label="关闭">✕</button></div>
+    <div class="sheet-body" id="helpBody"></div>
+  </div>
+</div>
+
+<div id="guidePanel" class="guide-panel" hidden>
+  <b>⏱ 招聘官 / 导师 2 分钟读法</b>
+  <ol>
+    <li><b>0:00–1:00</b> 按 <kbd>Space</kbd> 玩一段，或按 <kbd>A</kbd> 看自动演示，不用玩得好。玩家看到的是一场演出，研究设计藏在后面。</li>
+    <li><b>1:00–1:20</b> 现在是研究者视角（<kbd>V</kbd> 切换）。把鼠标移到虚线框上，每个指标都写了对应的心理学构念和算法。</li>
+    <li><b>1:20–1:40</b> 按 <kbd>R</kbd> 打开演出回顾，展开“研究者视角”，看“画像 → 观察 → 假设 → 实验设计”。</li>
+    <li><b>1:40–2:00</b> 按 <kbd>P</kbd> 看档案、两个用研项目和方法论。</li>
+  </ol>
+  <button class="btn ghost" id="btnGuideClose" type="button">知道了<kbd>G</kbd></button>
+</div>
+
+<div id="loader" class="loader"><i></i><span id="loaderText">正在布置舞台…</span></div>
+<div id="srLive" class="sr-only" aria-live="polite"></div>
+
+<noscript><div class="noscript">这个作品集需要开启 JavaScript 才能运行。</div></noscript>
+
+<!-- 模块按依赖顺序加载；全部是普通脚本，双击 index.html（file://）也能运行 -->
+<script src="js/config.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/perf.js"></script>
+<script src="js/audio/engine.js"></script>
+<script src="js/audio/concert.js"></script>
+<script src="js/audio/sequencer.js"></script>
+<script src="js/game/notes.js"></script>
+<script src="js/game/dualtask.js"></script>
+<script src="js/game/autoplay.js"></script>
+<script src="js/research/metrics.js"></script>
+<script src="js/research/insights.js"></script>
+<script src="js/render/character3d.js"></script>
+<script src="js/render/stage2d.js"></script>
+<script src="js/render/viz.js"></script>
+<script src="js/ui/hud.js"></script>
+<script src="js/ui/panels.js"></script>
+<script src="js/ui/report.js"></script>
+<script src="js/ui/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -15,7 +15,7 @@ nav{gap:24px;font-size:15px}
 #theme{display:flex;padding:6px 0 6px 25px;border-left:1px solid var(--line)}
 .dark #theme svg{fill:#ffdc68;stroke:#ffdc68}
 .hero{justify-content:space-between;padding:23px 0 32px 2%}
-.hero img{width:47%}
+.stage-link{width:47%}
 h1{margin:0;font-size:clamp(40px,4.4vw,62px);letter-spacing:-.045em;line-height:1.3}
 h1 span{position:relative;color:var(--blue)}
 h1 svg{position:absolute;width:103%;bottom:-8%;left:-1%}
@@ -36,8 +36,8 @@ h2{color:var(--ink);margin:12px 0 9px;font-size:23px}
 footer{justify-content:center;color:var(--muted);font:15px Georgia;margin:54px auto 24px;gap:9px}
 footer span{color:#a375de;font-size:20px}
 @media(prefers-reduced-motion:no-preference){.cards a,.actions>*{transition:transform .2s}.cards a:hover,.actions>*:hover{transform:translateY(-4px)}}
-@media(max-width:1060px){.cards{grid-template-columns:1fr 1fr}.bar,nav{gap:20px}.hero img{width:43%}.hero{padding-left:0}}
-@media(max-width:800px){.bar{height:auto;flex-wrap:wrap;padding:14px 0 20px;gap:16px}.brand{font-size:22px}.brand svg{width:34px}nav{order:3;width:100%;justify-content:space-between;gap:0;font-size:14px}.hero{flex-direction:column;padding:36px 0 20px;text-align:center}.hero p{font-size:clamp(13px,3.6vw,16px);margin:17px 0 21px}.actions{justify-content:center}.actions>*{height:42px;padding:0 17px;font-size:14px}.hero img{width:min(95%,380px);margin-top:15px}.cards{gap:12px}.cards a{padding:15px 14px 18px;font-size:13px;line-height:1.6;border-radius:17px}.cards svg{width:54px}.cards i{top:12px;right:12px;font-size:18px}.cards h2{font-size:19px;margin:4px 0}footer{margin-top:32px}}
+@media(max-width:1060px){.cards{grid-template-columns:1fr 1fr}.bar,nav{gap:20px}.stage-link{width:43%}.hero{padding-left:0}}
+@media(max-width:800px){.bar{height:auto;flex-wrap:wrap;padding:14px 0 20px;gap:16px}.brand{font-size:22px}.brand svg{width:34px}nav{order:3;width:100%;justify-content:space-between;gap:0;font-size:14px}.hero{flex-direction:column;padding:36px 0 20px;text-align:center}.hero p{font-size:clamp(13px,3.6vw,16px);margin:17px 0 21px}.actions{justify-content:center}.actions>*{height:42px;padding:0 17px;font-size:14px}.stage-link{width:min(95%,380px);margin-top:15px}.cards{gap:12px}.cards a{padding:15px 14px 18px;font-size:13px;line-height:1.6;border-radius:17px}.cards svg{width:54px}.cards i{top:12px;right:12px;font-size:18px}.cards h2{font-size:19px;margin:4px 0}footer{margin-top:32px}}
 nav a{display:flex;align-items:center;gap:5px;white-space:nowrap}
 nav svg{width:24px;stroke-width:4}
 .brand{font:700 21px "Microsoft YaHei",sans-serif;letter-spacing:0}
@@ -49,5 +49,25 @@ nav svg{width:24px;stroke-width:4}
 .inside a{color:var(--blue)}
 .empty{margin:45px auto}
 @media(max-width:1160px){nav,.bar{gap:14px}.brand{font-size:18px}.cards a{padding-inline:13px}}
-@media(max-width:1060px){.bar{flex-wrap:wrap;height:auto;padding:12px 0 20px}nav{order:3;width:100%;justify-content:space-between}.cards{grid-template-columns:repeat(3,1fr)}.hero img{width:46%}.hero h1{font-size:4.4vw}.hero p{font-size:1.65vw}}
-@media(max-width:800px){.hero img{width:min(100%,400px)}.hero h1{font-size:clamp(27px,8.7vw,46px)}.hero p{font-size:clamp(13px,3.6vw,16px)}.cards{grid-template-columns:repeat(2,1fr)}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 0}nav a{justify-content:center;gap:3px;font-size:13px}nav svg{width:20px}.active:after{bottom:-4px;width:32%;left:34%}.cards a:last-child{grid-column:1/-1}.cards a{font-size:13px}}
+@media(max-width:1060px){.bar{flex-wrap:wrap;height:auto;padding:12px 0 20px}nav{order:3;width:100%;justify-content:space-between}.cards{grid-template-columns:repeat(3,1fr)}.stage-link{width:46%}.hero h1{font-size:4.4vw}.hero p{font-size:1.65vw}}
+@media(max-width:800px){.stage-link{width:min(100%,400px)}.hero h1{font-size:clamp(27px,8.7vw,46px)}.hero p{font-size:clamp(13px,3.6vw,16px)}.cards{grid-template-columns:repeat(2,1fr)}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 0}nav a{justify-content:center;gap:3px;font-size:13px}nav svg{width:20px}.active:after{bottom:-4px;width:32%;left:34%}.cards a:last-child{grid-column:1/-1}.cards a{font-size:13px}}
+
+/* 首页舞台和作品集共用同一个游戏入口。 */
+.stage-link{display:grid;justify-items:center;border-radius:22px}
+.stage-link img{display:block;width:100%;height:auto}
+.stage-ticket{display:inline-flex;align-items:center;gap:10px;position:relative;margin-top:-6%;padding:11px 20px;border-radius:28px;background:var(--paper);border:1px solid var(--border);box-shadow:0 5px 16px #6736a51c;font-weight:700;color:var(--accent)}
+.stage-ticket span{padding-left:10px;border-left:1px solid var(--border);font-size:14px;font-weight:500;color:var(--muted)}
+.concert-feature{display:flex;align-items:center;gap:26px;text-align:left;max-width:760px;margin:32px auto;padding:20px 32px;border-radius:24px;border:1px solid var(--border);background:linear-gradient(115deg,var(--lilac),var(--rose))}
+.concert-feature img{width:29%;height:auto}
+.concert-feature h2{margin:4px 0}
+.concert-feature p{margin:6px 0 12px;font-size:15px;line-height:1.7}
+.concert-feature strong{font-size:15px;color:var(--accent)}
+.stage-link:hover .stage-ticket,.concert-feature:hover{border-color:var(--accent)}
+.stage-link:focus-visible,.concert-feature:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+@media(max-width:600px){
+  .stage-ticket{font-size:15px;padding:10px 16px}
+  .concert-feature{display:block;padding:18px;margin:22px auto}
+  .concert-feature img{width:32%;float:right;margin:-6px 0 8px 12px}
+  .concert-feature p{clear:both;font-size:14px}
+  .concert-feature h2{font-size:21px}
+}
