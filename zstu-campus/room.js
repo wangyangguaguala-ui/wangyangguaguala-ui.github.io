@@ -1,0 +1,90 @@
+// Transient, invite-only sessions. The fragment is never included in the MQTT topic.
+function roomToken(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
+}
+function campusRoom(onPlayers,onStatus){
+ const id=roomToken(),enc=new TextEncoder(),dec=new TextDecoder();
+ const players=new Map(),lastSeq=new Map();
+ let channel,code='',phase='offline',pose,seq=0,revision=0,dirty=true,last=0;
+ function change(s){if(phase!==s){phase=s;onStatus(s)}}
+ function clear(){
+  players.clear();lastSeq.clear();onPlayers(players,true)
+ }
+ function leave(){
+  revision++;const old=channel;channel=null;code='';
+  if(old){old.client.end(true)}
+  clear();change('offline')
+ }
+ function valid(p){
+  const a=p?.profile;
+  return a&&typeof a.name==='string'&&a.name.trim()&&a.name.length<=24&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(a.name)&&
+   [a.cut,a.color,a.tone].every(Number.isInteger)&&a.cut>=0&&a.cut<=3&&a.color>=0&&a.color<=5&&a.tone>=0&&a.tone<=3&&typeof a.glasses==='boolean'&&
+   ['x','z','yaw','speed'].every(k=>Number.isFinite(p[k]))&&p.x>=200&&p.x<=830&&p.z>=140&&p.z<=540&&p.speed>=0&&p.speed<25&&typeof p.wave==='boolean'
+ }
+ async function seal(key,msg){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(msg)));
+  const out=new Uint8Array(12+cipher.byteLength);out.set(iv);out.set(new Uint8Array(cipher),12);return out
+ }
+ async function receive(net,data){
+  if(net!==channel||data.length<30||data.length>1400)return;
+  try{
+   const bytes=new Uint8Array(data);
+   const p=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},net.key,bytes.subarray(12))));
+   if(net!==channel||!p||p.id===id||typeof p.id!=='string'||!/^[\da-f]{32}$/.test(p.id))return;
+   if(p.bye){if(players.delete(p.id))onPlayers(players,true);return}
+   if(!valid(p)||!Number.isSafeInteger(p.seq)||p.seq<=(lastSeq.get(p.id)||0)||!Number.isFinite(p.time)||Math.abs(Date.now()-p.time)>180000)return;
+   const old=players.get(p.id);
+   if(!old&&players.size>=15)return;
+   lastSeq.set(p.id,p.seq);players.set(p.id,{...p,seen:Date.now()});
+   if(!old)dirty=true;
+   onPlayers(players,!old||old.profile.name!==p.profile.name)
+  }catch{} // Ignore unrelated publications, including unauthenticated data.
+ }
+ async function start(token){
+  leave();if(!/^[a-f0-9]{32}$/.test(token))return;
+  const gen=revision;code=token;change('joining');
+  try{
+   const raw=Uint8Array.from(token.match(/../g),s=>parseInt(s,16));
+   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',raw));
+   const topic='gg-xs/3/'+Array.from(hash,v=>v.toString(16).padStart(2,'0')).join('');
+   const bye=await seal(key,{id,bye:true});
+   if(gen!==revision)return;
+   const client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{
+    clientId:'ggxs_'+id.slice(0,17),clean:true,keepalive:25,reconnectPeriod:3800,connectTimeout:11500,
+    resubscribe:false,queueQoSZero:false,will:{topic,payload:bye,retain:false,qos:0}
+   });
+   const net=channel={client,topic,key};
+   client.on('connect',()=>{
+    if(net!==channel)return;
+    client.subscribe(topic,{qos:0},(error,grants)=>{
+     if(net!==channel)return;
+     if(error||!grants?.length||grants[0].qos>=128){change('failed');return}
+     dirty=true;change('online')
+    })
+   });
+   client.on('message',(t,data)=>{if(t===topic)receive(net,data)});
+   client.on('error',()=>{if(net===channel)change('retry')});
+   client.on('close',()=>{if(net===channel){clear();change('retry')}})
+  }catch{if(gen===revision)change('failed')}
+ }
+ setInterval(async()=>{
+  const net=channel;
+  if(!net||!net.client.connected||phase!=='online')return;
+  let removed=false;
+  for(const [k,p] of players)if(Date.now()-p.seen>18000){players.delete(k);lastSeq.delete(k);removed=true}
+  if(removed)onPlayers(players,true);
+  if(!pose||!dirty&&Date.now()-last<3600)return;
+  dirty=false;last=Date.now();
+  try{
+   const packet=await seal(net.key,{id,seq:++seq,time:last,...pose});
+   if(channel===net&&net.client.connected)net.client.publish(net.topic,packet,{qos:0,retain:false})
+  }catch{dirty=true}
+ },140);
+ addEventListener('pagehide',leave);
+ return {start,leave,players,get phase(){return phase},get code(){return code},pose(p){
+  if(!pose||pose.profile!==p.profile||pose.wave!==p.wave||pose.x!==p.x||pose.z!==p.z||pose.yaw!==p.yaw||pose.speed!==p.speed)dirty=true;
+  pose=p
+ }}
+}

@@ -1,0 +1,40 @@
+[hidden]{display:none!important}
+#friends{left:25px;top:108px;gap:2px}
+#friends button,#emotes button{font-size:13px;height:37px;padding:0 12px}
+#emotes{display:none;right:25px;bottom:93px}
+.walk #emotes{display:flex}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;display:block;padding:4px 11px;border-radius:20px;background:#113931de;box-shadow:0 2px 10px #17332f24;border:1px solid #ffffff6e;color:white;font-size:12px;font-weight:600;white-space:nowrap}
+.tag.mine{background:#fffdf2ec;color:#15584e}
+#stylist{margin:auto auto auto max(2vw,16px);width:min(337px,36vw);padding:23px}
+#stylist::backdrop{background:#133e3212;backdrop-filter:none}
+dialog{max-height:94dvh;overflow:auto;touch-action:pan-y}
+#stylist button,#meet button{float:none}
+#meet #done{float:right}
+#meet #privacy{font-size:12px}
+.endrow,.picks,#list>div{display:flex;align-items:center;gap:8px}
+.endrow{justify-content:flex-end;margin-top:16px}
+#list>div{justify-content:space-between;margin:6px 0;border-bottom:1px solid #24534120;padding:6px 0}
+#list>div button{background:#e6f2dc;height:30px;font-size:12px}
+#nickname,#link{margin:6px 0 10px;width:100%;font:inherit;padding:8px 13px;border:1px solid #afc8b4;background:#fff;border-radius:10px;color:#21443e;user-select:text}
+.picks{margin:12px 0}
+.picks button{flex:1;min-width:0;height:33px;padding:0 4px;font-size:13px;background:#ecf0e7}
+.picks button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #195649}
+input[type=checkbox]{accent-color:#145949}
+body:has(#stylist[open]) :is(nav,#hint,#friends,#tags,#emotes,#stick,#map){visibility:hidden}
+@media (max-width:750px){
+ #friends{top:79px;left:12px;padding:4px}
+ #friends button,#emotes button{height:32px;padding:0 9px;font-size:12px;gap:4px}
+ #friends svg,#emotes svg{width:16px;height:16px}
+ #emotes{bottom:103px;right:12px}
+ .walk #map{bottom:157px!important}
+ .tag{font-size:11px;padding:3px 8px}
+}
+@media (max-width:840px) and (orientation:portrait){
+ #stylist{width:min(440px,96vw);margin:auto auto 1.5svh;max-height:50svh;padding:15px 18px}
+ #stylist h2{display:none}
+ #nickname{padding:5px 10px;margin:0 0 0 10px;width:75%;font-size:16px}
+ .picks{margin:10px 0}
+ #stylist .endrow{margin-top:0}
+}
+@media (max-height:550px){#friends{top:72px}#emotes{bottom:65px}#stylist{padding:14px;min-width:270px}#stylist h2{display:none}.picks{margin:9px 0}}
