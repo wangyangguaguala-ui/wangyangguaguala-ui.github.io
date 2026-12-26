@@ -71,3 +71,19 @@ nav svg{width:24px;stroke-width:4}
   .concert-feature p{clear:both;font-size:14px}
   .concert-feature h2{font-size:21px}
 }
+
+.campus-ticket{display:flex;align-items:center;gap:20px;margin:0 auto 22px;background:linear-gradient(110deg,#dff4e3,#fff4dc);border:1px solid #bbdcca;padding:11px 24px 11px 12px;border-radius:23px;color:#245448}
+.campus-ticket img,.campus-feature img{border-radius:15px}
+.campus-ticket img{width:122px;height:72px;object-fit:cover}
+.campus-ticket strong{font-size:20px;display:block;margin-bottom:5px}
+.campus-ticket span{font-size:14px}
+.campus-ticket b{margin-left:auto;font-size:15px;white-space:nowrap}
+.campus-ticket:hover{border-color:#429476}
+.campus-feature{background:linear-gradient(125deg,var(--paper),var(--lilac))}
+@media(max-width:600px){
+ .campus-ticket{padding:10px;gap:12px;display:grid;grid-template-columns:27% 1fr}
+ .campus-ticket img{width:100%;height:82px;grid-row:1/3}
+ .campus-ticket strong{font-size:17px}
+ .campus-ticket span,.campus-ticket b{font-size:12px}
+ .campus-ticket b{margin:-5px 0 0}
+}

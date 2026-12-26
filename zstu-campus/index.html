@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><title>重返浙理 · 下沙校区</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none}body{background:#add7e4;color:#123f38;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}button{cursor:pointer;color:inherit;font:inherit;background:none;border:0;font-weight:600;white-space:nowrap;border-radius:24px;transition:background .2s;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 15px;height:40px;font-size:14px}button:hover{background:#dce8d9}button.on,#mode{color:white;background:#126654}#mode:hover{background:#214b40}svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}.glass{position:fixed;background:rgba(255,254,245,.94);backdrop-filter:blur(13px);box-shadow:0 5px 25px #233f3821,0 1px 4px #19311f25;border:1px solid #fffc;border-radius:30px;display:flex;align-items:center;padding:5px}#scene{display:block;cursor:grab;touch-action:none}#scene:active{cursor:grabbing}header{left:25px;top:24px;padding:12px 21px 12px 12px!important;border-radius:19px!important;gap:13px}header strong{font:800 21px "Songti SC",STSong,serif;letter-spacing:.08em}header small{display:block;font-size:10px;letter-spacing:.19em;margin-top:3px}header svg{height:46px;width:46px;padding:6px;color:#f0e7bc;background:#126654;border-radius:50%;stroke-width:1.25}aside{right:25px;top:24px}aside button{padding:0;width:43px}nav{bottom:max(23px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);gap:4px;max-width:95%}#places{display:flex;overflow-x:auto;scrollbar-width:none;gap:2px;border-radius:26px}#places::-webkit-scrollbar{display:none}#mode{background:#c7552e}#hint,#status{position:fixed;left:50%;transform:translateX(-50%);color:#fff;padding:7px 15px;font-size:12px;letter-spacing:.04em;border-radius:25px;background:#112f2dac;white-space:nowrap;pointer-events:none;transition:opacity .5s}#hint{bottom:88px}#status{top:32px;opacity:0}#map{display:none;left:25px;bottom:98px;border-radius:15px;overflow:hidden;box-shadow:0 3px 16px #0003;padding:6px}#mini{display:block;cursor:crosshair;width:258px;max-width:64vw;border-radius:10px}#compass{position:fixed;right:28px;top:94px;color:white;text-shadow:0 1px 4px #162b28;background:#0c363971;width:44px;height:44px;border:1px solid #fff8;flex-direction:column;gap:1px;padding:3px;font:600 11px Georgia}#compass svg{fill:#ffce80;stroke:white;stroke-width:1}dialog{margin:auto;width:min(420px,91vw);padding:28px;border:0;border-radius:24px;color:#183f36;background:#fffef5;box-shadow:0 10px 70px #0002;font-size:14px;line-height:1.7}dialog::backdrop{background:#09262461;backdrop-filter:blur(6px)}h2{margin:0 0 15px;font-family:"Songti SC",serif}dialog button{float:right}dialog a{color:#177967}dialog p{color:#45645c}#stick{display:none;position:fixed;bottom:113px;left:26px;border:1px solid #fff9;background:#14312f46;border-radius:50%;width:104px;height:104px;touch-action:none}#knob{position:absolute;left:29px;top:29px;height:44px;width:44px;background:#fff9;border-radius:50%;box-shadow:0 2px 9px #0002;pointer-events:none}#load{position:fixed;inset:0;background:#f5f1de;display:grid;place-items:center;letter-spacing:.15em}#labels{position:absolute;inset:0;pointer-events:none}#labels button{pointer-events:auto;position:absolute;top:0;left:0;height:28px;color:white;background:#173b36dd;border:1px solid #fff9;font-size:12px;padding:0 10px;box-shadow:0 2px 8px #162e2333}#labels button:after{content:'';position:absolute;top:27px;width:1px;height:15px;background:white}#labels button:hover{background:#c7552e}
+@media(pointer:coarse){body.walk #stick{display:block}body.walk #map{left:auto;right:16px;bottom:118px}body.walk #mini{width:38vw}}
+@media(max-width:750px){header{top:14px;left:12px;padding:8px 12px 8px 8px!important;gap:8px}header strong{font-size:16px}header small{font-size:8px}header svg{height:34px;width:34px}aside{right:12px;top:14px;padding:3px!important}aside button{width:34px;height:36px}#compass{right:15px;top:69px;width:37px;height:37px}#status{top:85px}nav{width:95%;bottom:max(15px,env(safe-area-inset-bottom))}#places{flex:1}button{font-size:13px;padding:0 12px}#mode{padding:0 13px}#hint{bottom:78px;font-size:11px}#labels button{font-size:10px;height:26px;padding:0 6px}#map{left:13px;bottom:108px}}
+@media(max-height:490px){#hint{display:none}header,aside{top:7px;transform:scale(.88);transform-origin:top left}aside{transform-origin:top right}nav{bottom:6px}#stick{bottom:70px}#status{top:73px}}
+</style><link rel="stylesheet" href="friends.css"></head><body>
+<canvas id="scene"></canvas><div id="labels"></div>
+<header class="glass"><svg viewBox="0 0 34 34"><path d="M3 28h28M5 25V9l4 2v14m16 0V11l4-2v16M9 12Q17 16 25 12M9 16Q17 20 25 16M12 25v-5h10v5M17 21v4M9 8Q17 12 25 8M13 5h8"/></svg><div><strong>浙江理工大学</strong><small>下沙校区 · 重返浙理</small></div></header>
+<aside class="glass"><button id="mapbtn" title="校园地图" aria-label="校园地图"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg></button><button id="light" title="昼夜切换" aria-label="昼夜切换"><svg viewBox="0 0 24 24"><path d="M20.9 14A9 9 0 0 1 10 3a9.1 9.1 0 1 0 11 11Z"/></svg></button><button id="photo" title="保存风景照" aria-label="保存风景照"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V7q0-1 1-1Z"/><circle cx="12" cy="13" r="4.2"/></svg></button><button id="info" title="使用说明" aria-label="使用说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6q-1.5 1-1.5 2.4M12 17h.01"/></svg></button></aside>
+<button id="compass" title="朝北">N<svg viewBox="0 0 20 20"><path d="M10 1 17 18 10 14 3 18Z"/></svg></button>
+<div class="glass" id="map"><canvas id="mini" width="660" height="400" title="点击地图前往"></canvas></div>
+<div id="stick"><div id="knob"></div></div><div id="status" role="status"></div><div id="hint"></div>
+<nav class="glass"><div id="places"></div><button id="mode"></button></nav>
+<dialog id="help"><button onclick="this.parentNode.close()" class="on">关闭</button><h2>重返浙理</h2><b>空中俯瞰</b><p>拖动旋转，滚轮或双指缩放，右键拖动平移。点击地标切换视角，指南针可让视线朝北。</p><b>和同学漫游</b><p>拖动绕角色旋转视角，用 WASD、方向键或触屏摇杆行走。按住 Shift 加速。打开小地图可点击前往。按空格切换视角，按 Esc 回到全景。</p><p>点击「我的形象」换装，按 F 转身看向镜头，按 E 挥手。点击「一起逛」开启联机。月亮可切换夜景，相机可保存合照。</p><small>根据<a href="https://gradadmission.zstu.edu.cn/info/1011/3166.htm" target="_blank" rel="noopener">校方平面图</a>和<a href="https://www.zstu.edu.cn/xxgk/xyfg/xsxq.htm" target="_blank" rel="noopener">校园实景</a>绘制。重点还原教学区与运动区，比例、景观与周边为艺术化近似，仅供线上游览。</small></dialog>
+<div id="tags"></div>
+<div class="glass" id="friends">
+ <button id="look"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>我的形象</button>
+ <button id="invite" class="on"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 20a7 7 0 0114 0M19 6v8m-4-4h8"/></svg><span id="count">一起逛</span></button>
+</div>
+<div id="emotes" class="glass">
+ <button id="face" title="看向镜头 F"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14q4 5 8 0M9 9v1m6-1v1"/></svg>转身</button>
+ <button id="wave" title="挥手 E"><svg viewBox="0 0 24 24"><path d="M5 7 3 3m6 2L8 1M5 11l3 3-2-7q0-2 2-1l3 6-1-9q1-2 2 0l2 8 1-7q1-2 2 0l-1 8 3-5q2-1 2 1l-2 9c-1 6-9 7-12 2l-4-6q-1-3 2-2Z"/></svg>挥手</button>
+</div>
+<dialog id="stylist">
+ <h2>我的形象</h2>
+ <form id="styleForm">
+ <label>昵称<input id="nickname" autocomplete="off" maxlength="12" placeholder="给自己起个昵称" required></label>
+ <div id="cuts" class="picks"></div>
+ <div id="tones" class="picks"></div>
+ <div id="shirts" class="picks"></div>
+ <label><input id="glasses" type="checkbox"> 戴上圆框眼镜</label>
+ <div class="endrow"><button type="button" id="cancelStyle">取消</button><button class="on" type="submit">保存形象</button></div>
+ </form>
+</dialog>
+<dialog id="meet">
+ <button id="done" aria-label="关闭">关闭</button><h2>一起逛校园</h2>
+ <p id="state" role="status"></p>
+ <div id="sharepanel" hidden><label>房间邀请链接<input id="link" readonly></label></div>
+ <div id="list"></div>
+ <p id="privacy">仅与信任的人分享链接。联机时，浏览器通过 EMQX 公共测试服务中转加密的昵称、造型、位置和动作。持有链接的人都能加入，建议使用昵称。</p>
+ <div class="endrow"><button id="leave" hidden>退出房间</button><button id="join" class="on">创建房间</button></div>
+</dialog>
+<div id="load">正在展开下沙校园…</div>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/mqtt.min.js"></script>
+<script src="campus.js"></script>
+<script src="avatar.js"></script>
+<script src="room.js"></script>
+<script src="friends.js"></script>
+<script src="app.js"></script>
+</body></html>
