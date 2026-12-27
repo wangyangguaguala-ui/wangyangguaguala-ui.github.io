@@ -7,6 +7,10 @@ function setupActivities(){
 .activity-hud{position:fixed;top:166px;left:25px;z-index:8;background:#fffdf5e8;color:#1b433c;padding:7px 11px;border-radius:16px;font:12px/1.45 "PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 4px 18px #18352f20;border:1px solid #fffc;display:flex;align-items:center;gap:8px}
 .activity-hud button{margin:0;padding:0 11px;height:28px;border-radius:14px;background:#e6f2dc;color:#164f43;font-size:12px}
 .activity-hud button:hover{background:#126654;color:#fff}
+.activity-stats{display:flex;align-items:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.activity-visits{margin-left:9px;padding-left:9px;border-left:1px solid #1b433c38}
+.activity-visits strong{color:#126654}
+@media(max-width:480px){.activity-stats{flex-direction:column;align-items:flex-start}.activity-visits{margin:0;padding:0;border:0}}
 .activity-feed{position:fixed;top:218px;left:25px;z-index:12;display:flex;flex-direction:column;gap:6px;max-width:min(300px,84vw);pointer-events:none}
 .activity-feed:empty{display:none}
 .activity-toast{pointer-events:auto;background:#133b35ec;color:#fff;padding:8px 12px;border-radius:14px;font:13px/1.4 sans-serif;box-shadow:0 4px 16px #0c262340;border:1px solid #ffffff38;transition:opacity .45s,transform .45s;display:flex;flex-direction:column;gap:5px}
@@ -47,10 +51,11 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
 @media(max-height:550px){.activity-hud{top:auto;bottom:82px;left:10px}.activity-feed{top:112px}.race-hud{top:115px}}
 `;
  const hud=make('div','',document.body);hud.className='activity-hud';
- const info=make('div','',hud);
+ const info=make('div','',hud);info.className='activity-stats';
  const meter=make('span','',info);
- const sep=make('span',' · ',info);
- const active=make('span','',info);
+ const visits=make('span','累计访问 ',info);visits.className='activity-visits';
+ const count=make('strong','—',visits);count.id='campus-views';
+ make('span',' 次',visits);
  button('活动',hud,()=>open('menu'));
  button('聊天',hud,()=>open('chat'));
 
@@ -414,7 +419,6 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   if(prev&&walk&&!travel){const d=Math.hypot(pos.x-prev.x,pos.z-prev.z);if(d<dt*18&&d>0)total+=d}
   prev={x:pos.x,z:pos.z};
   meter.textContent='已行 '+(total/1000).toFixed(3)+' km';
-  active.textContent=live()?(room.public?'大厅 ':'房间 ')+(room.players.size+1)+' 人':'单人漫游';
   if(t-saved>5000){saved=t;try{localStorage.setItem('campus-distance',String(total))}catch{}}
 
   // Update physical location pins
