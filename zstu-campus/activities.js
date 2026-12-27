@@ -27,6 +27,7 @@ function setupActivities(){
 .activity-modal input{width:100%;padding:10px 12px;border:1px solid #b8ccb9;border-radius:10px;font:inherit;margin-bottom:8px;user-select:text}
 .spot-pin{position:fixed;left:0;top:0;z-index:7;padding:0 12px;height:32px;border-radius:18px;background:#c7552ef2;color:#fff;border:1.5px solid #fffc;font:600 12px "PingFang SC",sans-serif;box-shadow:0 3px 12px #1a1b1b44;pointer-events:auto;cursor:pointer;white-space:nowrap}
 .spot-pin.board{background:#5d4699f2}
+.spot-pin.gate{background:#126654f2}
 .spot-pin:hover{filter:brightness(1.1)}
 .race-hud{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:11;background:#123732ee;color:#fff;border:1px solid #ffffff55;border-radius:20px;padding:8px 16px;display:flex;align-items:center;gap:14px;font:600 13px/1.2 "PingFang SC",sans-serif;box-shadow:0 6px 24px #0a201d48;white-space:nowrap}
 .race-hud .race-time{font-variant-numeric:tabular-nums;font-size:16px;color:#ffd87a}
@@ -77,6 +78,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
 
  const BOARD_POS={x:421,z:348};
  const RACE_POS={x:735,z:405};
+ const GATE_POS={x:424,z:513};
  const CHECKPOINT_COUNT=16;
  function checkpointPos(index){
   const step=(index+1)%CHECKPOINT_COUNT,section=step%8;
@@ -98,7 +100,9 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   pending.stream?.getTracks().forEach(track=>track.stop())
  }
  let soloRace=null; // {step,start,finish,goAt}
+ let soloBoard=null; // {moves,winner}
  let countdownTimer=0,pendingUntil=0,countedStart=0;
+ let gateOpen=0,gateDir=1,gateScanning=false;
  const currentRace=()=>soloRace||(live()?state.race[me]:null);
  const inRace=()=>!!pendingUntil||!!(currentRace()&&!currentRace().finish);
 
@@ -139,16 +143,54 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
 
  function send(type,data={}){if(!live())return toast('请先进入公共大厅或邀请房');const e={type,...data};if(host===me)apply(me,e);else if(type==='seat'||type==='raceJoin'||type==='checkpoint')room.send(e,{...friends.player,x:pos.x,z:pos.z});else room.send(e)}
  function broadcast(){rev++;room.send({type:'state',state,rev})}
- function finish(){
-  const m=state.moves.at(-1);if(m===undefined)return;
-  const color=(state.moves.length-1)%2;
+ function checkWin(moves){
+  const m=moves.at(-1);if(m==null)return null;
+  const color=(moves.length-1)%2;
   for(const [dx,dz]of [[1,0],[0,1],[1,1],[1,-1]]){
    let n=1;for(const sign of [-1,1])for(let k=1;k<5;k++){
     const x=m%15+dx*k*sign,z=Math.floor(m/15)+dz*k*sign;if(x<0||x>14||z<0||z>14)break;
-    const index=state.moves.indexOf(z*15+x);if(index<0||index%2!==color)break;n++
-   }if(n>=5)state.winner=state.seats[color]
+    const index=moves.indexOf(z*15+x);if(index<0||index%2!==color)break;n++
+   }if(n>=5)return color;
   }
-  if(state.moves.length===225&&!state.winner)state.winner='draw';
+  return moves.length===225?'draw':null;
+ }
+ function finish(){
+  const res=checkWin(state.moves);
+  if(res==='draw')state.winner='draw';
+  else if(res===0||res===1)state.winner=state.seats[res];
+ }
+ function aiMove(moves){
+  const used=new Set(moves);
+  let best=-1,bestScore=-1;
+  const scoreCell=(cell,color)=>{
+   const cx=cell%15,cz=Math.floor(cell/15);
+   let total=0;
+   for(const [dx,dz]of [[1,0],[0,1],[1,1],[1,-1]]){
+    let n=1,open=0;
+    for(const sign of [-1,1]){
+     for(let k=1;k<5;k++){
+      const x=cx+dx*k*sign,z=cz+dz*k*sign;if(x<0||x>14||z<0||z>14)break;
+      const idx=moves.indexOf(z*15+x);
+      if(idx<0){open++;break}
+      if(idx%2!==color)break;
+      n++;
+     }
+    }
+    if(n>=5)total+=100000;
+    else if(n===4)total+=open?10000:1200;
+    else if(n===3)total+=open===2?2000:250;
+    else if(n===2)total+=open===2?120:20;
+   }
+   return total;
+  };
+  for(let i=0;i<225;i++){
+   if(used.has(i))continue;
+   const x=i%15,z=Math.floor(i/15);
+   const centerBias=(14-Math.abs(x-7)-Math.abs(z-7))*.1;
+   const s=scoreCell(i,1)*1.05+scoreCell(i,0)+centerBias;
+   if(s>bestScore){bestScore=s;best=i}
+  }
+  return best;
  }
  function apply(id,e){
   if(!e||typeof e.type!=='string'||![me,...room.players.keys()].includes(id))return;
@@ -247,8 +289,38 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
    button('体育场 · 跑一圈',dialog,()=>visit(6,'race'));
    button('图书馆 · 五子棋',dialog,()=>visit(4,'board'))
   }
-  if(!live()&&(view==='chat'||view==='board')){
-   make('h2',view==='chat'?'房间聊天':'双人五子棋',dialog);
+  if(!live()&&view==='board'){
+   make('h2','图书馆 · 五子棋（单人人机）',dialog);
+   if(!soloBoard)soloBoard={moves:[],winner:null};
+   make('p','单人人机对战：你执黑棋 ●，电脑执白棋 ○',dialog);
+   button('重新开始',dialog,()=>{soloBoard={moves:[],winner:null};render()});
+   const statusText=soloBoard.winner==='draw'?'和棋！':soloBoard.winner===0?'恭喜你获胜！':soloBoard.winner===1?'电脑获胜，再来一局！':'轮到你落子';
+   make('p',statusText,dialog);
+   const board=make('div','',dialog);board.className='activity-board';
+   const myTurn=!soloBoard.winner&&soloBoard.moves.length%2===0;
+   for(let i=0;i<225;i++){
+    const turn=soloBoard.moves.indexOf(i);
+    const b=button(turn<0?'':turn%2?'○':'●',board,()=>{
+     if(turn>=0||!myTurn)return;
+     soloBoard.moves.push(i);
+     soloBoard.winner=checkWin(soloBoard.moves);
+     render();
+     if(!soloBoard.winner){
+      setTimeout(()=>{
+       const ai=aiMove(soloBoard.moves);
+       if(ai>=0){soloBoard.moves.push(ai);soloBoard.winner=checkWin(soloBoard.moves);if(view==='board')render()}
+      },260);
+     }
+    });
+    b.setAttribute('aria-label','第'+(Math.floor(i/15)+1)+'行第'+(i%15+1)+'列');
+    b.disabled=turn>=0||!myTurn;
+   }
+   button('一起逛 · 选择大厅或邀请房',dialog,()=>{dialog.close();$('invite').click()});
+   make('small','加入「一起逛」联机房间后可与同学实时对弈。',dialog);
+   return
+  }
+  if(!live()&&view==='chat'){
+   make('h2','房间聊天',dialog);
    make('p','进入公共大厅和其他访客一起玩，或创建邀请房只和朋友一起逛。',dialog);
    button('一起逛 · 选择大厅或邀请房',dialog,()=>{dialog.close();$('invite').click()});
    return
@@ -366,6 +438,259 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
  arch.rotation.y=0;
  scene.add(arch);
 
+ // Refined ZSTU Xiasha Campus Details: Indoor Pool, Luckin Coffee, FamilyMart & Signboards
+ (function buildCampusDetails(){
+  function makeSign(title,sub,bg,fg,accent,w=4.6,h=1.35){
+   const cv=document.createElement('canvas');cv.width=512;cv.height=160;
+   const g=cv.getContext&&cv.getContext('2d');
+   if(!g)return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:0xffffff}));
+   g.fillStyle=bg;g.fillRect(0,0,512,160);
+   g.strokeStyle=accent;g.lineWidth=10;g.strokeRect(5,5,502,150);
+   g.textAlign='center';g.textBaseline='middle';
+   g.fillStyle=fg;g.font='700 54px "PingFang SC","Microsoft YaHei",sans-serif';
+   g.fillText(title,256,sub?62:80,468);
+   if(sub){g.font='500 28px "PingFang SC","Microsoft YaHei",sans-serif';g.fillStyle=accent;g.fillText(sub,256,118,468)}
+   const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;
+   const mat=new T.MeshBasicMaterial({map:tex,side:T.DoubleSide});
+   return new T.Mesh(new T.PlaneGeometry(w,h),mat);
+  }
+  function addSignpost(x,z,rotY,title,sub,bg,fg,accent,w=4.4,h=1.25){
+   const grp=new T.Group();
+   const poleMat=new T.MeshLambertMaterial({color:0x4b5c5b});
+   const pole=new T.Mesh(new T.BoxGeometry(.18,2.9,.18),poleMat);
+   pole.position.y=1.45;grp.add(pole);
+   const board=makeSign(title,sub,bg,fg,accent,w,h);
+   board.position.y=3.15;grp.add(board);
+   grp.position.set(x,groundAt(x,z),z);grp.rotation.y=rotY;scene.add(grp);
+  }
+  function addStore(x,z,rotY,brand,sub,bodyCol,signBg,signFg,accent,stripeCol){
+   const grp=new T.Group();
+   const body=new T.Mesh(new T.BoxGeometry(7.2,3.4,4.2),new T.MeshLambertMaterial({color:bodyCol}));
+   body.position.y=1.7;grp.add(body);
+   const awning=new T.Mesh(new T.BoxGeometry(7.5,.28,1.5),new T.MeshLambertMaterial({color:stripeCol}));
+   awning.position.set(0,2.65,2.55);awning.rotation.x=.18;grp.add(awning);
+   const winMat=new T.MeshBasicMaterial({color:0xcfe8ef,transparent:true,opacity:.85});
+   const glass=new T.Mesh(new T.PlaneGeometry(5.6,1.8),winMat);
+   glass.position.set(0,1.15,2.12);grp.add(glass);
+   const sign=makeSign(brand,sub,signBg,signFg,accent,6.8,1.25);
+   sign.position.set(0,3.45,2.14);grp.add(sign);
+   // Small outdoor table & two stools
+   const tMat=new T.MeshLambertMaterial({color:0xe8e0d0});
+   const tbl=new T.Mesh(new T.CylinderGeometry(.55,.55,.08,12),tMat);
+   tbl.position.set(2.2,.75,3.2);grp.add(tbl);
+   const leg=new T.Mesh(new T.CylinderGeometry(.06,.08,.75,8),new T.MeshLambertMaterial({color:0x444c4d}));
+   leg.position.set(2.2,.375,3.2);grp.add(leg);
+   grp.position.set(x,groundAt(x,z),z);grp.rotation.y=rotY;scene.add(grp);
+  }
+
+  // Indoor Swimming Pool (游泳馆室内化顶棚与玻璃幕墙) over (646..726, 237..313) -> center (686, 275)
+  const poolGrp=new T.Group();
+  const px=686,pz=275,pw=76,pd=72;
+  const roofMat=new T.MeshPhongMaterial({color:0xdceff5,transparent:true,opacity:.72,shininess:60,side:T.DoubleSide});
+  const roofGeo=new T.CylinderGeometry(pw*.52,pw*.52,pd,20,1,false,0,Math.PI);
+  roofGeo.rotateZ?.(Math.PI/2);roofGeo.rotateY?.(Math.PI/2);
+  const roof=new T.Mesh(roofGeo,roofMat);
+  roof.scale?.set(1,.28,1);roof.position.y=7.6;poolGrp.add(roof);
+  const wallMat=new T.MeshLambertMaterial({color:0xe9f1f4,transparent:true,opacity:.55,side:T.DoubleSide});
+  for(const sx of [-1,1]){
+   const w=new T.Mesh(new T.BoxGeometry(.8,7.6,pd),wallMat);w.position.set(sx*pw*.49,3.8,0);poolGrp.add(w);
+  }
+  const backW=new T.Mesh(new T.BoxGeometry(pw,7.6,.8),wallMat);backW.position.set(0,3.8,-pd*.49);poolGrp.add(backW);
+  const frontW=new T.Mesh(new T.BoxGeometry(pw,7.6,.8),wallMat);frontW.position.set(0,3.8,pd*.49);poolGrp.add(frontW);
+  const poolSign=makeSign('游泳馆 · 室内泳池','ZSTU NATATORIUM','#164c63','#ffffff','#63d2ff',14,3.2);
+  poolSign.position.set(0,6.2,pd*.5+0.2);poolGrp.add(poolSign);
+  poolGrp.position.set(px,groundAt(px,pz),pz);
+  scene.add(poolGrp);
+
+  // Luckin Coffee (瑞幸咖啡 · 10号楼/学林街旁)
+  addStore(615,127,0,'luckin coffee','瑞幸咖啡 · 教学区店',0xf5f7fa,'#0e2b5c','#ffffff','#7cb7ff',0x19468d);
+
+  // FamilyMart (全家便利店 · 生活一区桂花园旁)
+  addStore(651,127,0,'FamilyMart','全家便利店 · 桂花园旁',0xfafaf5,'#0b7a3e','#ffffff','#29b6f6',0x109148);
+
+  // Campus Landmark Signposts (图书馆 / 2号楼 / 3号楼 / 万人体育场)
+  addSignpost(430,348,0,'图书馆','图书信息中心','#123f38','#fff7de','#e6c76e',4.8,1.3);
+  addSignpost(548,328,Math.PI/2,'2 号楼','综合教学楼','#174740','#ffffff','#8fd4bc',4.4,1.25);
+  addSignpost(548,286,Math.PI/2,'3 号楼','教学实验楼','#174740','#ffffff','#8fd4bc',4.4,1.25);
+  addSignpost(714,424,0.35,'万人体育场','绕圈跑道 · 跑步赛','#9e3e22','#fff7e2','#ffd37d',4.8,1.3);
+
+  // Reusable helpers for guards, zebra crossings, bikes/ebikes, buses
+  function addGuard(x,z,rotY=0,traffic=false){
+   const g=new T.Group();
+   const uniform=new T.MeshLambertMaterial({color:traffic?0x264860:0x1e354d});
+   const vest=new T.MeshLambertMaterial({color:0xb8e62e});
+   const skin=new T.MeshLambertMaterial({color:0xf2c8a0});
+   const cap=new T.MeshLambertMaterial({color:0x182a3d});
+   const legGeo=new T.BoxGeometry(.16,.68,.18);
+   for(const sx of [-.11,.11]){const l=new T.Mesh(legGeo,uniform);l.position.set(sx,.34,0);g.add(l)}
+   const torso=new T.Mesh(new T.BoxGeometry(.44,.62,.26),traffic?vest:uniform);torso.position.y=.99;g.add(torso);
+   const head=new T.Mesh(new T.BoxGeometry(.28,.3,.28),skin);head.position.y=1.48;g.add(head);
+   const hat=new T.Mesh(new T.BoxGeometry(.34,.1,.36),cap);hat.position.set(0,1.66,.03);g.add(hat);
+   if(traffic){
+    const baton=new T.Mesh(new T.CylinderGeometry(.03,.03,.55,8),new T.MeshBasicMaterial({color:0xff4d2e}));
+    baton.position.set(.32,1.28,.12);baton.rotation.z=-.5;g.add(baton);
+   }
+   g.position.set(x,groundAt(x,z),z);g.rotation.y=rotY;scene.add(g);
+  }
+  function addZebra(x,z,width,length,rotY=0){
+   const g=new T.Group();
+   const mat=new T.MeshBasicMaterial({color:0xf7f7f2});
+   const count=Math.floor(width/1.15);
+   for(let i=0;i<count;i++){
+    const stripe=new T.Mesh(new T.PlaneGeometry(.58,length),mat);
+    stripe.rotation.x=-Math.PI/2;
+    stripe.position.set((i-(count-1)/2)*1.15,.03,0);
+    g.add(stripe);
+   }
+   g.position.set(x,groundAt(x,z)+.02,z);g.rotation.y=rotY;scene.add(g);
+  }
+  function addBikeCluster(x,z,cols,rows,rotY=0,mix='mixed'){
+   const g=new T.Group();
+   const colors=mix==='qingju'?[0x15b89a,0x15b89a,0x2bc4a8,0x3ca360]:
+                mix==='campus'?[0x1d9e58,0x15b89a,0x324759,0xbf4d3a]:
+                [0x15b89a,0x1d9e58,0x2d4354,0xc94a38,0xd99b26,0x5b6c7a];
+   const wheelGeo=new T.CylinderGeometry(.26,.26,.08,8);wheelGeo.rotateZ?.(Math.PI/2);
+   const wheelMat=new T.MeshLambertMaterial({color:0x222629});
+   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const bike=new T.Group();
+    const col=colors[(r*cols+c*3)%colors.length];
+    const isEbike=col===0x1d9e58||(r+c)%4===0;
+    const frame=new T.Mesh(new T.BoxGeometry(.12,isEbike?.52:.42,isEbike?1.25:1.05),new T.MeshLambertMaterial({color:col}));
+    frame.position.y=.48;bike.add(frame);
+    const w1=new T.Mesh(wheelGeo,wheelMat);w1.position.set(0,.26,.42);bike.add(w1);
+    const w2=new T.Mesh(wheelGeo,wheelMat);w2.position.set(0,.26,-.42);bike.add(w2);
+    const handle=new T.Mesh(new T.BoxGeometry(.52,.07,.07),wheelMat);handle.position.set(0,isEbike?.92:.82,.35);bike.add(handle);
+    if(isEbike){const box=new T.Mesh(new T.BoxGeometry(.28,.22,.28),new T.MeshLambertMaterial({color:0x223036}));box.position.set(0,.8,-.42);bike.add(box)}
+    bike.position.set((c-(cols-1)/2)*.95,0,(r-(rows-1)/2)*1.65);
+    bike.rotation.y=((r+c)%3-1)*.08;
+    g.add(bike);
+   }
+   g.position.set(x,groundAt(x,z),z);g.rotation.y=rotY;scene.add(g);
+  }
+  function addBusModel(color,roofText){
+   const bus=new T.Group();
+   const body=new T.Mesh(new T.BoxGeometry(2.7,2.45,7.2),new T.MeshLambertMaterial({color}));
+   body.position.y=1.65;bus.add(body);
+   const roof=new T.Mesh(new T.BoxGeometry(2.55,.22,6.8),new T.MeshLambertMaterial({color:0xf4f7f2}));
+   roof.position.y=2.95;bus.add(roof);
+   const winMat=new T.MeshBasicMaterial({color:0x243b4a});
+   for(const sx of [-1.36,1.36]){
+    const w=new T.Mesh(new T.PlaneGeometry(5.8,.95),winMat);w.position.set(sx,2.05,0);w.rotation.y=sx>0?Math.PI/2:-Math.PI/2;bus.add(w);
+   }
+   const front=new T.Mesh(new T.PlaneGeometry(2.25,1.05),winMat);front.position.set(0,2.05,3.62);bus.add(front);
+   const wGeo=new T.CylinderGeometry(.45,.45,.28,12);wGeo.rotateZ?.(Math.PI/2);
+   const wMat=new T.MeshLambertMaterial({color:0x1b1f22});
+   for(const sx of [-1.3,1.3])for(const sz of [-2.15,2.15]){const w=new T.Mesh(wGeo,wMat);w.position.set(sx,.45,sz);bus.add(w)}
+   if(roofText){
+    const s=makeSign(roofText,'下沙校区接驳',color===0x2e8c57?'#1f6b40':'#165480','#ffffff','#e6f5b0',3.6,.72);
+    s.position.set(0,3.45,0);bus.add(s);
+   }
+   return bus;
+  }
+
+  // Two security guards outside South Gate (南大门)
+  addGuard(424-4.6,515.8,0,false);
+  addGuard(424+4.6,515.8,0,false);
+
+  // 小北门 (636, 156): Zebra crossing to 桂花园 + traffic guard + 2 gate guards
+  addZebra(636,144,10,16,0);
+  addGuard(636-4.2,158.2,0,false);
+  addGuard(636+4.2,158.2,0,false);
+  addGuard(636+5.6,133,Math.PI,true); // Security guard directing traffic at 桂花园
+
+  // 北大门 (424, 156): Zebra crossing to 公园 + Postal Hut (left) + Green Campus Buses (right) + 2 gate guards
+  addZebra(424,144,12,16,0);
+  addGuard(424-4.6,158.2,0,false);
+  addGuard(424+4.6,158.2,0,false);
+  // Postal Express Hut on left inside 北大门
+  addStore(408,167,Math.PI,'中国邮政','快递驿站 · 北大门',0xf4f7f2,'#0d7a3c','#ffffff','#ffd84d',0x0d7a3c);
+  // Green campus buses parked on right inside 北大门
+  const parkedBus1=addBusModel(0x2e8c57,'校园绿色大巴');parkedBus1.position.set(440,groundAt(440,168),168);parkedBus1.rotation.y=Math.PI*.5;scene.add(parkedBus1);
+  const parkedBus2=addBusModel(0x2e8c57,'');parkedBus2.position.set(440,groundAt(440,173),173);parkedBus2.rotation.y=Math.PI*.5;scene.add(parkedBus2);
+
+  // 东门 (826, 324): 2 gate guards
+  addGuard(828.2,324-4.6,-Math.PI/2,false);
+  addGuard(828.2,324+4.6,-Math.PI/2,false);
+
+  // 西门 (202, 361): Small permanently closed gate, no turnstile/security
+  const westGate=new T.Group();
+  const barMat=new T.MeshLambertMaterial({color:0x3d464a});
+  for(let i=-4;i<=4;i++){
+   const bar=new T.Mesh(new T.CylinderGeometry(.07,.07,2.8,6),barMat);
+   bar.position.set(0,1.4,i*.7);westGate.add(bar);
+  }
+  const rail=new T.Mesh(new T.BoxGeometry(.16,.14,6.4),barMat);rail.position.set(0,2.6,0);westGate.add(rail);
+  const westSign=makeSign('西门 · 常年关闭','禁止通行','#8c2820','#ffffff','#ffd0c7',4.2,1.15);
+  westSign.position.set(.2,3.4,0);westSign.rotation.y=Math.PI/2;westGate.add(westSign);
+  westGate.position.set(202,groundAt(202,361),361);scene.add(westGate);
+
+  // 图书馆一层高台阶 + 二楼入口平台 + 两侧电动车/自行车
+  const libSteps=new T.Group();
+  const stepMat=new T.MeshLambertMaterial({color:0xe8dec8});
+  const stepCount=10,stepW=14,stepD=.85,stepH=.34;
+  for(let i=0;i<stepCount;i++){
+   const st=new T.Mesh(new T.BoxGeometry(stepW,stepH*(i+1),stepD),stepMat);
+   st.position.set(0,stepH*(i+1)/2,-i*stepD);libSteps.add(st);
+  }
+  const landing=new T.Mesh(new T.BoxGeometry(stepW+2,stepH*stepCount,3.6),stepMat);
+  landing.position.set(0,(stepH*stepCount)/2,-stepCount*stepD-1.5);libSteps.add(landing);
+  libSteps.position.set(424,groundAt(424,316),316);scene.add(libSteps);
+  addBikeCluster(412,315,5,2,0,'mixed');
+  addBikeCluster(436,315,5,2,0,'mixed');
+
+  // 教学区 & 宿舍楼下共享单车/电动车停放区 (2号楼最多!)
+  addBikeCluster(556,336,8,3,0,'qingju'); // 2号楼外最多滴滴青桔
+  addBikeCluster(556,310,6,2,0,'campus'); // 2号楼北侧绿色共享电动车+私人
+  addBikeCluster(556,280,6,2,0,'qingju'); // 3号楼外
+  addBikeCluster(704,132,7,2,0,'mixed');  // 一区宿舍楼下
+  addBikeCluster(1010,132,7,2,0,'mixed'); // 二区宿舍楼下
+  addBikeCluster(1284,132,7,2,0,'mixed'); // 三区宿舍楼下
+
+  // 荷花池塘美化 (370, 389): 荷叶、荷花、木质小栈道与立牌
+  const lotusGrp=new T.Group();
+  const padMat=new T.MeshLambertMaterial({color:0x4b9450});
+  const pinkMat=new T.MeshLambertMaterial({color:0xf28db2});
+  const whiteMat=new T.MeshLambertMaterial({color:0xfff5fa});
+  for(let i=0;i<26;i++){
+   const a=i*2.399,r=3+Math.sqrt(i)*2.7;
+   const px=Math.cos(a)*r,pz=Math.sin(a)*r;
+   const pad=new T.Mesh(new T.CylinderGeometry(.9+(i%3)*.28,.9+(i%3)*.28,.08,10),padMat);
+   pad.position.set(px,.06,pz);lotusGrp.add(pad);
+   if(i%3===0){
+    const flower=new T.Mesh(new T.ConeGeometry(.38,.45,6),i%2?pinkMat:whiteMat);
+    flower.position.set(px,.28,pz);lotusGrp.add(flower);
+   }
+  }
+  const bridge=new T.Mesh(new T.BoxGeometry(3.2,.24,10),new T.MeshLambertMaterial({color:0xa87c54}));
+  bridge.position.set(0,.42,14);lotusGrp.add(bridge);
+  lotusGrp.position.set(370,groundAt(370,389)+.12,389);scene.add(lotusGrp);
+  addSignpost(370,411,0,'荷花池','蚕学馆水系景观','#1a5c4c','#ffffff','#f5a6c7',4.2,1.15);
+
+  // 动态校园微公交接驳车 (玫瑰园 → 紫薇阁 → 东门 → 宝铎楼/2号楼钟楼站)
+  const shuttle=addBusModel(0x2d80b8,'校园微公交');
+  scene.add(shuttle);
+  const routePts=[
+   [916,130],[1149,130],[844,130],[844,324],[826,324],[636,324],[592,324],
+   [636,324],[826,324],[844,324],[844,130],[1149,130],[916,130]
+  ];
+  let segIdx=0,segT=0,waitUntil=0;
+  if(typeof window!=='undefined')window.__tickShuttle=(now,dt)=>{
+   if(now<waitUntil)return;
+   const a=routePts[segIdx],b=routePts[(segIdx+1)%routePts.length];
+   const len=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));
+   const speed=18; // m/s
+   segT+=dt*speed/len;
+   if(segT>=1){
+    segT=0;segIdx=(segIdx+1)%routePts.length;
+    // Pause at 宝铎楼/2号楼钟楼站 or 玫瑰园
+    if(segIdx===6||segIdx===0)waitUntil=now+3000;
+   }
+   const x=a[0]+(b[0]-a[0])*segT,z=a[1]+(b[1]-a[1])*segT;
+   shuttle.position.set(x,groundAt(x,z),z);
+   shuttle.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  };
+ })();
+
  // Track checkpoints (ring + vertical glowing beacon on next checkpoint)
  const markers=[];
  const cpIdleMat=new T.MeshBasicMaterial({color:0xb992f0,transparent:true,opacity:.55});
@@ -381,19 +706,68 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   markers.push({group,ring,beam});
  }
 
+ // South Gate bidirectional face-recognition turnstile
+ const gateGroup=new T.Group();
+ const metalMat=new T.MeshLambertMaterial({color:0xd8dde0});
+ const screenIdleMat=new T.MeshBasicMaterial({color:0x2b7cb8});
+ const screenOkMat=new T.MeshBasicMaterial({color:0x29c97a});
+ const armMat=new T.MeshLambertMaterial({color:0xe86c3a,transparent:true,opacity:.88});
+ const gateScreens=[];
+ const gateArms=[];
+ for(const side of [-1,1]){
+  const post=new T.Mesh(new T.BoxGeometry(.42,1.25,.95),metalMat);
+  post.position.set(side*3.2,.625,0);gateGroup.add(post);
+  const head=new T.Mesh(new T.BoxGeometry(.34,.28,.34),metalMat);
+  head.position.set(side*3.2,1.38,0);gateGroup.add(head);
+  for(const faceDir of [-1,1]){
+   const scr=new T.Mesh(new T.BoxGeometry(.24,.2,.05),screenIdleMat);
+   scr.position.set(side*3.2,1.38,faceDir*.19);gateGroup.add(scr);gateScreens.push(scr);
+  }
+  const pivot=new T.Group();
+  pivot.position.set(side*2.95,.78,0);
+  const arm=new T.Mesh(new T.BoxGeometry(2.7,.22,.08),armMat);
+  arm.position.set(-side*1.35,0,0);
+  pivot.add(arm);
+  gateGroup.add(pivot);
+  gateArms.push({pivot,side});
+ }
+ gateGroup.position.set(GATE_POS.x,groundAt(GATE_POS.x,GATE_POS.z),GATE_POS.z);
+ scene.add(gateGroup);
+
+ function scanGate(){
+  if(gateScanning)return;
+  gateScanning=true;
+  const entering=pos.z>GATE_POS.z;
+  gateDir=entering?-1:1;
+  toast('正在人脸识别…');
+  setTimeout(()=>{
+   gateScanning=false;
+   gateOpen=Date.now()+6000;
+   toast(entering?'识别成功 · 欢迎进校':'识别成功 · 祝您一路顺风');
+  },450);
+ }
+
  // Floating location sign pins (only shown when nearby in walk mode)
  const boardPin=make('button','♟ 五子棋比赛',document.body);boardPin.className='spot-pin board';boardPin.hidden=true;
  boardPin.onclick=()=>open('board');
  const racePin=make('button','🏃 跑步比赛',document.body);racePin.className='spot-pin';racePin.hidden=true;
  racePin.onclick=()=>open('race');
+ const gatePin=make('button','🙂 刷脸开门',document.body);gatePin.className='spot-pin gate';gatePin.hidden=true;
+ gatePin.onclick=scanGate;
 
- function placePin(el,x,y,z,maxDist){
+ function placePin(el,x,y,z,maxDist,fallbackTop=false){
   if(!walk||travel||!raceHud.hidden){el.hidden=true;return}
   const dist=Math.hypot(pos.x-x,pos.z-z);
   if(dist>maxDist){el.hidden=true;return}
   if(dist<9){el.hidden=false;el.style.transform='translate(-50%,-50%)';el.style.left='50%';el.style.top='32%';return}
   const p=new THREE.Vector3(x,y,z).project(cam);
-  if(p.z<0||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1){el.hidden=true;return}
+  if(p.z<0||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1){
+   if(fallbackTop){
+    el.hidden=false;el.style.left='0';el.style.top='0';
+    el.style.transform='translate('+Math.round(innerWidth/2)+'px,96px) translate(-50%,0)';
+   }else el.hidden=true;
+   return;
+  }
   el.style.left='0';el.style.top='0';el.hidden=false;
   el.style.transform='translate('+Math.round((p.x+1)*innerWidth/2)+'px,'+Math.round((1-p.y)*innerHeight/2)+'px) translate(-50%,-100%)';
  }
@@ -417,6 +791,7 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
    broadcast()
   }
   if(prev&&walk&&!travel){const d=Math.hypot(pos.x-prev.x,pos.z-prev.z);if(d<dt*18&&d>0)total+=d}
+  if(typeof window!=='undefined')window.__tickShuttle?.(t,dt);
   prev={x:pos.x,z:pos.z};
   meter.textContent='已行 '+(total/1000).toFixed(3)+' km';
   if(t-saved>5000){saved=t;try{localStorage.setItem('campus-distance',String(total))}catch{}}
@@ -424,6 +799,15 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   // Update physical location pins
   placePin(boardPin,BOARD_POS.x,groundAt(BOARD_POS.x,BOARD_POS.z)+2.8,BOARD_POS.z,45);
   placePin(racePin,RACE_POS.x,groundAt(RACE_POS.x,RACE_POS.z)+5.6,RACE_POS.z,95);
+  const nearGate=Math.hypot(pos.x-GATE_POS.x,pos.z-GATE_POS.z)<14;
+  const isGateOpen=Date.now()<gateOpen;
+  placePin(gatePin,GATE_POS.x,groundAt(GATE_POS.x,GATE_POS.z)+2.2,GATE_POS.z,14,nearGate&&!isGateOpen);
+  if(isGateOpen)gatePin.hidden=true;
+  gateScreens.forEach(s=>s.material=isGateOpen?screenOkMat:screenIdleMat);
+  for(const {pivot,side} of gateArms){
+   const targetAngle=isGateOpen?side*gateDir*1.45:0;
+   pivot.rotation.y+=(targetAngle-pivot.rotation.y)*Math.min(1,dt*8);
+  }
 
   // Active race state (solo or multiplayer)
   if(!live()&&!soloRace){pendingUntil=0;clearInterval(countdownTimer);countdownEl.hidden=true}
