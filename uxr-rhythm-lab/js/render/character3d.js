@@ -370,22 +370,23 @@
     w.normalize();
     E.copy(S).addScaledVector(d, a * cosA).addScaledVector(w, a * sinA);
   }
-  function armIK(side, tgt) {
+  function armIK(side, tgt, rig) {
     const t = tmp;
     const Sp = t.S.copy(R['Shoulder_' + side]).applyQuaternion(t.qS).add(t.pS);
     const Tg = t.Tg.set(tgt[0], tgt[1], tgt[2]).applyQuaternion(t.qS).add(t.pS);
-    const pole = t.pole.set(side === 'L' ? 0.7 : -0.7, -1, -0.3).applyQuaternion(t.qS);
+    const picking=RP.recital.active && side==='R' && (RP.recital.mode==='guitar'||rig!==J);
+    const pole = (picking?t.pole.set(-1,.62,.88):t.pole.set(side === 'L' ? 0.7 : -0.7, -1, -0.3)).applyQuaternion(t.qS);
     solve(Sp, Tg, R.len['up' + side], R.len['fo' + side], pole, t.E, t.T2);
     t.dir.copy(t.E).sub(Sp).normalize();
     t.rd.copy(R.dir['up' + side]).applyQuaternion(t.qS);
     t.qA.setFromUnitVectors(t.rd, t.dir).multiply(t.qS);
-    J['Shoulder_' + side].quaternion.copy(t.qS).invert().multiply(t.qA);
+    rig['Shoulder_' + side].quaternion.copy(t.qS).invert().multiply(t.qA);
     t.dir.copy(t.T2).sub(t.E).normalize();
     t.rd.copy(R.dir['fo' + side]).applyQuaternion(t.qA);
     t.qB.setFromUnitVectors(t.rd, t.dir).multiply(t.qA);
-    J['Elbow_' + side].quaternion.copy(t.qA).invert().multiply(t.qB);
+    rig['Elbow_' + side].quaternion.copy(t.qA).invert().multiply(t.qB);
   }
-  function legIK(side, off, p) {
+  function legIK(side, off, p, rig) {
     const t = tmp;
     const Hp = t.S.copy(R['Leg_' + side]).applyQuaternion(t.qH).add(t.pH);
     const F = t.Tg.copy(R.foot[side]); F.x += off[0]; F.y += off[1]; F.z += off[2];
@@ -395,24 +396,45 @@
     t.dir.copy(t.E).sub(Hp).normalize();
     t.rd.copy(R.dir['th' + side]).applyQuaternion(t.qH);
     t.qA.setFromUnitVectors(t.rd, t.dir).multiply(t.qH);
-    J['Leg_' + side].quaternion.copy(t.qH).invert().multiply(t.qA);
+    rig['Leg_' + side].quaternion.copy(t.qH).invert().multiply(t.qA);
     t.dir.copy(t.T2).sub(t.E).normalize();
     t.rd.copy(R.dir['sh' + side]).applyQuaternion(t.qA);
     t.qB.setFromUnitVectors(t.rd, t.dir).multiply(t.qA);
-    J['Knee_' + side].quaternion.copy(t.qA).invert().multiply(t.qB);
-    J['Foot_' + side].quaternion.copy(t.qB).invert().multiply(t.yawQ);
+    rig['Knee_' + side].quaternion.copy(t.qA).invert().multiply(t.qB);
+    rig['Foot_' + side].quaternion.copy(t.qB).invert().multiply(t.yawQ);
   }
-  function applyPose(p) {
+  function applyPose(p,rig=J,model=girl) {
     const t = tmp;
-    if (girlQ0) { spinQ.setFromAxisAngle(AXIS_Y, p.spin || 0); girl.quaternion.copy(girlQ0).multiply(spinQ); }
-    J.Hips.position.set(R.Hips.x + p.hx, R.Hips.y + p.hy, R.Hips.z + p.hz);
-    t.eul.set(p.hrx, p.hry, p.hrz, 'YXZ'); J.Hips.quaternion.setFromEuler(t.eul);
-    t.eul.set(p.srx, p.sry, p.srz, 'YXZ'); J.Spine.quaternion.setFromEuler(t.eul);
-    t.eul.set(p.nod, p.turn, p.tilt, 'YXZ'); J.Head.quaternion.setFromEuler(t.eul);
-    t.qH.copy(J.Hips.quaternion); t.pH.copy(J.Hips.position);
-    t.qS.copy(t.qH).multiply(J.Spine.quaternion); t.pS.copy(R.Spine).applyQuaternion(t.qH).add(t.pH);
-    armIK('L', p.L); armIK('R', p.R);
-    legIK('L', p.fL, p); legIK('R', p.fR, p);
+    spinQ.setFromAxisAngle(AXIS_Y, p.spin || 0);model.quaternion.copy(girlQ0).multiply(spinQ);
+    rig.Hips.position.set(R.Hips.x + p.hx, R.Hips.y + p.hy, R.Hips.z + p.hz);
+    t.eul.set(p.hrx, p.hry, p.hrz, 'YXZ'); rig.Hips.quaternion.setFromEuler(t.eul);
+    t.eul.set(p.srx, p.sry, p.srz, 'YXZ'); rig.Spine.quaternion.setFromEuler(t.eul);
+    t.eul.set(p.nod, p.turn, p.tilt, 'YXZ'); rig.Head.quaternion.setFromEuler(t.eul);
+    t.qH.copy(rig.Hips.quaternion); t.pH.copy(rig.Hips.position);
+    t.qS.copy(t.qH).multiply(rig.Spine.quaternion); t.pS.copy(R.Spine).applyQuaternion(t.qH).add(t.pH);
+    armIK('L', p.L,rig); armIK('R', p.R,rig);
+    legIK('L', p.fL, p,rig); legIK('R', p.fR, p,rig);
+  }
+
+  let instruments;
+  function seated(guitar,angle,phase){
+    const pose=P0(), music=RP.recital;
+    pose.spin=angle;
+    pose.hy=-.216;
+    pose.fL=[.036,0,.298];pose.fR=[-.035,0,.332];
+    pose.srx=.03+.016*Math.sin(phase*PI);
+    pose.srz=.022*Math.sin(phase*PI*.5);
+    pose.turn=(guitar?.1:-.23)+.07*Math.sin(phase*.63);
+    pose.nod=.08+.04*Math.sin(phase*PI)+music.pick*.035;
+    pose.tilt=.05*Math.cos(phase*.73);
+    if(guitar){
+      pose.L=[music.fret,.079+(music.fret-.34)*.28,.324];
+      pose.R=[-.15,.01-.103*music.pick,.416];
+    }else{
+      pose.L=[music.leftX,-.018-.043*music.left,.426];
+      pose.R=[music.rightX,-.017-.044*music.right,.431];
+    }
+    return pose;
   }
 
   function hairSpring(p, dt) {
@@ -495,10 +517,14 @@
   function cameraUpdate(dt, n) {
     const idle = RP.perf.reduced ? 0 : Math.sin(n * 0.13) * 0.07;
     st.yaw = U.damp(st.yaw, st.yawT + idle, 4, dt); st.pitchC = U.damp(st.pitchC, st.pitchT, 4, dt); st.zoom = U.damp(st.zoom, st.zoomT, 5, dt);
-    const dist = 12.6, ty = 1.62;
-    camera.position.set(Math.sin(st.yaw) * dist, ty + 1.05 + st.pitchC * 3, Math.cos(st.yaw) * dist + 0.1);
+    const concert=RP.recital.active;
+    const dist = 12.6, ty = concert?1.61:1.62;
+    camera.position.set(Math.sin(st.yaw) * dist, ty + (concert?3.95:1.05) + st.pitchC * 3, Math.cos(st.yaw) * dist + 0.1);
     camera.lookAt(0, ty, 0.1);
-    const z = zoomFit * st.zoom;
+    const recitalFit=RP.recital.focused?Math.min(1.48,1.31*camera.aspect):
+      C._lay.mobile?Math.min(.66,1.18*camera.aspect):Math.min(1.32,.75*camera.aspect);
+    const fit=concert?recitalFit:zoomFit;
+    const z = fit * st.zoom;
     if (Math.abs(camera.zoom - z) > 1e-3) { camera.zoom = z; camera.updateProjectionMatrix(); }
   }
 
@@ -525,6 +551,28 @@
     p.hy -= 0.02 * st.kick;
     p.srz += 0.035 * st.snare * st.snareSign;
     p.srx += 0.012 * Math.sin(n * 2.1);   // 呼吸
+    const music=RP.recital;
+    if(music.active && !instruments)instruments=RP.makeRecitalStage(T,girl);
+    if(instruments)instruments.update(music,n);
+    const singing=music.active&&music.mode==='vocal';
+    if(nodes.mic)nodes.mic.visible=!music.active||singing;
+    if(singing){
+      p=DANCE.sway(ph);
+      p.R=[-.09,.105,.38];
+      p.L=[.34+.085*Math.sin(ph),.05*Math.sin(ph*1.5),.31];
+      st.mouth=U.damp(st.mouth,music.voice||0,22,dt);
+      st.kick=music.pick*.38;
+      st.beatCount=Math.floor(ph);
+    }else if(music.active){
+      const guitar=music.mode==='guitar',duet=music.mode==='duet';
+      p=seated(guitar,guitar?-.09:duet?1.32:1.52,ph);
+      if(duet){
+        applyPose(seated(true,-.16,ph+.3),instruments.joints,instruments.partner);
+        if(instruments.joints.Skirt)instruments.joints.Skirt.scale.z=.88;
+      }
+      st.beatCount=Math.floor(ph);
+      st.kick=Math.max(music.left,music.right,music.pick)*.38;
+    }
     // 平滑肢体目标，保留转身的完整角度，避免跨越 2π 时反转。
     if (st.previous) {
       const spin=p.spin;
@@ -534,9 +582,11 @@
     J.Hand_L.rotation.z=.16*Math.sin(ph*PI)+.2*p.L[1];
     applyPose(p);
     secondary(p, dt, n);
+    if(music.active && !singing && J.Skirt)J.Skirt.scale.z=.88;
     hairSpring(p, dt);
     expressions(n, ctx);
     stageFx(dt, ctx);
+    if(music.active){shadow.position.x=girl.position.x;shadow.position.z=girl.position.z}
     cameraUpdate(dt, n);
   };
   C.render = function () {

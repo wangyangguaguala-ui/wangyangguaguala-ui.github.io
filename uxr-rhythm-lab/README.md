@@ -1,6 +1,6 @@
 # 星光合奏夜 · UXR Rhythm Lab
 
-和阳呱呱一起弹一首从晨光到星夜的钢琴曲。六幕演出约 100 秒，主旋律与琴键由同一个音频时钟驱动。点击「试听」可以单独听开场，点击「看演出」可观看自动演示。
+在「点歌听现场」里听阳呱呱和伙伴演奏，或加入约 100 秒的六幕跟奏。点击「试听」可以单独听跟奏开场，点击「跟奏演示」可观看自动演示。
 
 - **玩家视角** 默认从 F、J 两键进入，随后依次用到四轨，每次只需按一键。可以直接点击琴键，错过音符也能听完整首曲子。演出后先展示星光回忆。
 - **研究者视角** 在开场前按 V 切换，再开始演出可体验双任务、应援和过渡提示。演出中按 V 只改变显示。展开回顾里的研究者视角可以复制或导出行为数据。模拟操作会单独标明。
@@ -22,7 +22,27 @@
 | 本地服务（推荐） | `python3 -m http.server 8080` → 打开 http://localhost:8080 |
 | GitHub Pages | 把整个目录推到仓库，Settings → Pages 选 main 分支根目录（已带 `.nojekyll`） |
 
-不需要安装依赖，也不需要构建。全部声音都由 Web Audio 实时合成，没有任何音频文件。
+不需要安装依赖，也不需要构建。内置曲目由 Web Audio 实时合成。
+
+## 点歌听现场
+
+从首页点「点歌听现场」即开始播放。选曲后可暂停、拖动进度、切歌或开启连续播放。「只看舞台」会收起歌单，拖动舞台可以旋转视角，双击复位。按 Esc 返回首页。点歌期间不进入跟奏流程，不计分，也不生成研究报告。
+
+内置 40 首曲目。按曲名、作曲家或乐器筛选后，上下首和连播会使用筛选结果。演奏动作与琴键使用同一时间轴，双手位置近似模拟。曲目没有使用商业录音。
+
+前五首为下列器乐选段。另有 [35 首作品及其乐谱版本](docs/recital-sources.md)，数字谱来自 Mutopia Project。
+
+| 曲目 | 台上演奏 | 乐谱版本 |
+| --- | --- | --- |
+| 帕赫贝尔《D 大调卡农》 | 钢琴与吉他 | [柏林国家图书馆 Mus.ms. 16481/8，约 1838 至 1842 年](https://imslp.org/wiki/Canon_and_Gigue_in_D_major%2C_P.37_%28Pachelbel%2C_Johann%29) |
+| 萨蒂《第一号裸体舞曲》 | 钢琴 | [法国国家图书馆 MS-8537，1888 年](https://imslp.org/wiki/3%20Gymnop%C3%A9dies%20%28Satie%2C%20Erik%29) |
+| 贝多芬《致爱丽丝》 | 钢琴 | [Ludwig Nohl，Neue Briefe Beethovens，1867 年，第 28 至 33 页](https://imslp.org/wiki/Fur_elise) |
+| 贝多芬《欢乐颂》 | 吉他 | [第九交响曲第四乐章，Schott，1826 年初版](https://www.sothebys.com/en/buy/auction/2023/books-manuscripts-and-music-from-medieval-to-modern/l-v-beethoven-first-edition-of-the-ninth-symphony) |
+| 巴赫《C 大调前奏曲》 | 钢琴与吉他 | [BWV 846，Breitkopf & Härtel，1866 年](https://imslp.org/wiki/Prelude_and_Fugue_in_C_major%2C_BWV_846_%28Bach%2C_Johann_Sebastian%29) |
+
+「加入本地音乐」可一次选择多个浏览器支持的音频，逐首选择钢琴、吉他、双人或持麦演唱。新文件会追加到本地曲单，刷新后清除。音频仅在本机播放。伴演随音量起伏和时间变化，不识别具体音符或歌词，也不合成人声。
+
+运行 `node tools/smoke-test.mjs http://127.0.0.1:8080/ /tmp/recital-shots recital` 可在本地服务启动后检查各曲声音输出、拖动进度、连续播放和返回跟奏。
 
 ## 玩法与按键（键盘优先，鼠标补充）
 

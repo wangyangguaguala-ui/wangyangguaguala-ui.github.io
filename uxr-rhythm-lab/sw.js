@@ -1,6 +1,8 @@
 /* sw.js — 部署到 https（如 GitHub Pages）后的离线缓存：二次访问 / 弱网下秒开。file:// 下不会注册。 */
-const CACHE = 'uxr-rhythm-lab-v3-concert';
+const CACHE = 'uxr-rhythm-lab-v6-library';
 const ASSETS = [
+  'js/audio/scores.js',
+  'css/recital.css', 'js/audio/repertoire.js', 'js/render/instruments.js', 'js/ui/recital.js',
   './', 'index.html', 'css/base.css', 'css/stage.css', 'css/panels.css',
   'js/config.js', 'js/core/util.js', 'js/core/perf.js', 'js/audio/engine.js', 'js/audio/concert.js', 'js/audio/sequencer.js',
   'js/game/notes.js', 'js/game/dualtask.js', 'js/game/autoplay.js', 'js/research/metrics.js', 'js/research/insights.js',

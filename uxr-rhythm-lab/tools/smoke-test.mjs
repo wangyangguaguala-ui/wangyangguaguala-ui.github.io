@@ -1,6 +1,7 @@
 // tools/smoke-test.mjs — 用无头 Chrome 跑一遍：首屏 → 模拟被试 100 秒 → 报告 → 抽屉，截图并收集控制台错误
 // 用法：node tools/smoke-test.mjs [url] [outDir] [scenario]
 import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -37,6 +38,41 @@ try {
   if (process.env.FORCE_TIER) await ev('RP.perf.auto=false; RP.perf.set("' + process.env.FORCE_TIER + '")');
   await sleep(2500);
   await shot('01-idle'); logs.push('STATE idle ' + await state());
+  if (scenario === 'recital') {
+    const click = id => ev('document.getElementById("' + id + '").click()');
+    const seek = seconds => ev('(() => { const slider = document.getElementById("trackSeek"); slider.value=' + seconds + '; slider.dispatchEvent(new Event("input")); })()');
+    await click('preview');
+    await sleep(300);
+    await click('openRecital');
+    const count = await ev('RP.repertoire.length');
+    assert.ok(count >= 40);
+    for (let slot = 0; slot < count; slot++) {
+      if (slot) await click('trackNext');
+      await sleep(1050);
+      assert.equal(await ev('RP.recital.playing && RP.recital.time > 0 && !RP.game.active && !RP.seq.running'), true);
+      assert.equal(await ev('document.getElementById("trackName").textContent'), await ev('RP.repertoire[' + slot + '].title'));
+      const level = await ev('(() => { const samples = new Uint8Array(RP.audio.analyser.frequencyBinCount); RP.audio.analyser.getByteFrequencyData(samples); return Math.max(...samples); })()');
+      assert.ok(level > 0, 'No audio on track ' + slot);
+      await shot('recital-' + slot);
+      logs.push('STATE track ' + slot + ' peak=' + level + ' ' + await state());
+    }
+    await click('trackPlay');
+    await seek(6);
+    await sleep(500);
+    assert.equal(await ev('!RP.recital.playing && RP.recital.time === 6'), true);
+    await click('stageOnly');
+    await click('continuous');
+    await click('trackPlay');
+    await sleep(350);
+    await seek(await ev('RP.repertoire.at(-1).duration - .35'));
+    await sleep(1200);
+    assert.equal(await ev('RP.recital.playing && RP.recital.focused && RP.recital.time < 4 && document.getElementById("trackName").textContent === RP.repertoire[0].title'), true);
+    await key('Escape', 'Escape', 27);
+    await click('btnStart');
+    await sleep(500);
+    assert.equal(await ev('RP.game.active && !RP.recital.active && !RP.recital.playing'), true);
+    assert.deepEqual(logs.filter(line => /EXCEPTION|^error:/.test(line)), []);
+  } else {
   // 点试听解锁音频 → 待机音乐（晨光序曲）响起，角色进入待机舞步
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 1250, y: 300, button: 'left', clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 1250, y: 300, button: 'left', clickCount: 1 });
@@ -59,6 +95,7 @@ try {
     await ev('RP.panels.tab("methods")'); await sleep(400); await shot('06-methods');
     await key('KeyP', 'p', 80); await key('KeyG', 'g', 71); await sleep(500); await shot('07-guide');
     writeFileSync(out + '/report.md', await ev('RP.report.data && RP.report.data.md'));
+  }
   }
   writeFileSync(out + '/console.txt', logs.join('\n'));
   console.log(logs.filter((l) => /EXCEPTION|error|STATE|warn/i.test(l)).join('\n'));

@@ -38,6 +38,16 @@
   };
 
   function onKey(e) {
+    if (e.target.id==='openRecital' && e.code==='Space') return;
+    if (RP.recital.active) {
+      if(e.target.id==='songSearch')return;
+      if (e.code === 'Escape') RP.recital.close();
+      if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey) RP.game.toggleMute();
+      if (e.code === 'Space' && !e.repeat && !e.target.closest('button,select,input')) {
+        e.preventDefault(); U.el('trackPlay').click();
+      }
+      return;
+    }
     const tag = (e.target && e.target.tagName) || '';
     if (/INPUT|SELECT|TEXTAREA/.test(tag)) { if (e.key === 'Escape') e.target.blur(); return; }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -93,7 +103,7 @@
     window.addEventListener('blur', () => { I.down = {}; });
     const fx = U.el('fx'), lanePtr = {};
     fx.addEventListener('pointerdown', (e) => {
-      const lane = RP.stage.laneAt(e.clientX, e.clientY);
+      const lane = RP.recital.active ? -1 : RP.stage.laneAt(e.clientX, e.clientY);
       if (lane >= 0) { e.preventDefault(); lanePtr[e.pointerId] = lane; I.lanePress(lane, RP.audio.heardAt(e.timeStamp), 'mouse'); return; }
       I.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
       try { fx.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }

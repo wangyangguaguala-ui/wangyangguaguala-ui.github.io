@@ -55,7 +55,7 @@
   async function preview() {
     try {
       await ensureAudio();
-      if (G.active) return;
+      if (G.active || RP.recital.active) return;
       if (RP.seq.running) {
         RP.seq.stop(); A.releaseMusic(); previewState(false);
       } else {
@@ -74,8 +74,10 @@
     A.setVolume(RP.settings.volume); A.setMuted(RP.settings.muted);
   }
   G.start = async function (mode, opts) {
+    if (RP.recital.active) return;
     opts = opts || {};
     try { await ensureAudio(); } catch (e) { RP.hud.toast('无法启动音频', String(e.message || e)); return; }
+    if (RP.recital.active) return;
     if (RP.report.open) RP.report.hide(true);
     if (RP.panels.drawerOpen) RP.panels.toggleDrawer(false);
     if (RP.panels.guide) RP.panels.toggleGuide(false);
@@ -162,12 +164,13 @@
     safe('metrics', () => RP.metrics.update(dt, vNow));
     const M = RP.metrics;
     const ctx = { phase: musicPhase(vNow, n), running: G.active, flow: M.flow / 100, arousal: M.arousal, valence: M.valence, accent: RP.stage.pal.accent, glow: RP.stage.pal.glow };
+    if (RP.recital.active) safe('recital', () => RP.recital.update(ctx));
     safe('stage', () => RP.stage.update(dt, ctx));
     safe('char3d', () => { RP.char3d.update(dt, ctx); RP.char3d.render(); });
     safe('render2d', () => RP.stage.render(n, vNow, dt, ctx));
     safe('viz', () => RP.viz.draw(n, dt));
     safe('hud', () => RP.hud.update(n));
-    if (ts - lastPerfInfo > 1000) {
+    if (!RP.recital.active && ts - lastPerfInfo > 1000) {
       lastPerfInfo = ts;
       // 极端低帧：低画质下仍 < 24fps 持续 6 秒，则让 3D 休眠，回到 2D 立绘
       if (RP.perf.auto && RP.perf.tier === 'low' && RP.perf.fps < 24 && RP.char3d.ready) { if (++lowStreak >= 6) { RP.char3d.ready = false; RP.char3d.state = 'sleep'; document.body.classList.remove('gl-ready'); bus.emit('log', { kind: 'sys', text: '持续低帧率：3D 角色休眠，改用 2D 立绘（切到高画质可恢复）' }); } } else lowStreak = 0;
@@ -185,6 +188,7 @@
     RP.panels.init();
     RP.report.init();
     RP.input.init();
+    RP.recital.init(ensureAudio, previewState);
     $('btnMute').textContent = RP.settings.muted ? '🔇' : '🔊';
     $('btnMute').onclick = () => G.toggleMute();
     $('btnView').onclick = () => G.toggleView();

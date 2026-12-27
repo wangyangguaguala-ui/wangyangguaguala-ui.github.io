@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#110c22">
 <title>星光合奏夜 · 阳呱呱 Rhythm Lab</title>
-<meta name="description" content="和阳呱呱一起，弹一首从晨光到星夜的钢琴曲。可切换弦乐合奏，在演出回顾中了解节奏体验研究。">
+<meta name="description" content="点一首经典选段，看阳呱呱弹钢琴、弹吉他或与伙伴合奏。也可以亲自跟奏，在演出回顾中了解节奏体验研究。">
 <!--
   ==================== 可替换信息（详细内容在 js/config.js） ====================
   姓名/昵称：[你的名字]
@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/stage.css">
 <link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/recital.css">
 </head>
 <body class="tier-high is-idle view-play">
 
@@ -164,7 +165,8 @@
   <div class="intro-card">
     <p class="overture">✦　PIANO CONCERT</p>
     <h1>星光合奏夜</h1>
-    <p class="lead">和阳呱呱一起，从晨光弹到星夜。</p>
+    <p class="lead">今晚，想听阳呱呱弹哪一首？</p>
+    <button class="btn" id="openRecital" type="button">♫　点歌听现场 <span>无需跟奏　↗</span></button>
     <div class="program">
       <div class="parts" role="group" aria-label="选择编曲">
         <button data-mix="ensemble" type="button" aria-pressed="true">钢琴与弦乐</button>
@@ -176,8 +178,8 @@
     <p class="lab-only">本轮含观众应援，请按 Q / W / E 回应。</p>
     <div class="intro-actions">
       <button class="btn primary big" id="btnStart" type="button">▶　开始演出<kbd>Space</kbd></button>
-      <button class="btn ghost big" id="btnDemo" type="button">看演出</button>
-      <button class="btn ghost big" id="btnFree" type="button">自由点歌</button>
+      <button class="btn ghost big" id="btnDemo" type="button">跟奏演示</button>
+      <button class="btn ghost big" id="btnFree" type="button">自由跟奏</button>
     </div>
     <p class="privacy">约 100 秒 · 操作数据仅在本机用于演出回顾</p>
     <div class="intro-foot">
@@ -189,6 +191,42 @@
   </div>
 </section>
 
+<section id="recital" hidden aria-label="点歌音乐会">
+  <div class="recital-program" id="recitalProgram">
+    <p class="overture">✦　STARRY RECITAL</p>
+    <h1>今夜曲单</h1>
+    <p class="recital-tip" id="songCount" aria-live="polite"></p>
+    <div class="recital-filter">
+      <input type="search" id="songSearch" aria-label="搜索曲名或作曲家" placeholder="搜索曲名或作曲家">
+      <select id="songType" aria-label="筛选演出">
+        <option value="all">全部曲目</option><option value="piano">钢琴独奏</option>
+        <option value="guitar">吉他指弹</option><option value="duet">双人合奏</option><option value="local">本地音乐</option>
+      </select>
+    </div>
+    <p id="noSongs" hidden>没有匹配的曲目，试试其他关键词或加入本地音乐。</p>
+    <div id="recitalList"></div>
+    <div class="local-line">
+      <button type="button" id="chooseMusic">＋ 加入本地音乐</button>
+      <input id="musicFile" type="file" accept="audio/*" multiple hidden>
+      <select id="localMode" aria-label="本地音乐伴演形式">
+        <option value="piano">钢琴伴演</option><option value="guitar">吉他伴演</option><option value="duet">双人伴演</option><option value="vocal">持麦演唱</option>
+      </select>
+    </div>
+    <p id="musicMessage" role="status">本地音频只在当前页面播放，不会上传。</p>
+  </div>
+  <button type="button" id="leaveRecital" class="btn">← 返回首页</button>
+  <button type="button" id="stageOnly" class="btn" aria-controls="recitalProgram" aria-expanded="true">只看舞台</button>
+  <div class="recital-player">
+    <div class="recital-track"><b id="trackName"></b><span id="trackState"></span></div>
+    <div class="transport">
+      <button type="button" id="trackPrev" aria-label="上一首">Ⅰ◀</button>
+      <button type="button" id="trackPlay" aria-label="播放">▶</button>
+      <button type="button" id="trackNext" aria-label="下一首">▶Ⅰ</button>
+    </div>
+    <div class="seek"><span id="trackAt">0:00</span><input id="trackSeek" aria-label="播放进度" type="range" min="0" step=".1" value="0"><span id="trackDuration"></span></div>
+    <button type="button" id="continuous" aria-pressed="false">连续播放</button>
+  </div>
+</section>
 <aside id="drawer" class="drawer" aria-label="候选人档案、项目与方法论" aria-hidden="true">
   <div class="drawer-head">
     <div class="tabs" role="tablist">
@@ -253,12 +291,15 @@
 <script src="js/core/perf.js"></script>
 <script src="js/audio/engine.js"></script>
 <script src="js/audio/concert.js"></script>
+<script src="js/audio/repertoire.js"></script>
+<script src="js/audio/scores.js"></script>
 <script src="js/audio/sequencer.js"></script>
 <script src="js/game/notes.js"></script>
 <script src="js/game/dualtask.js"></script>
 <script src="js/game/autoplay.js"></script>
 <script src="js/research/metrics.js"></script>
 <script src="js/research/insights.js"></script>
+<script src="js/render/instruments.js"></script>
 <script src="js/render/character3d.js"></script>
 <script src="js/render/stage2d.js"></script>
 <script src="js/render/viz.js"></script>
@@ -266,6 +307,7 @@
 <script src="js/ui/panels.js"></script>
 <script src="js/ui/report.js"></script>
 <script src="js/ui/input.js"></script>
+<script src="js/ui/recital.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

@@ -45,12 +45,14 @@
     b.setTransform(dpr, 0, 0, dpr, 0, 0); f.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cs = getComputedStyle(document.documentElement);
     const hudW = parseFloat(cs.getPropertyValue('--hud-w')) || 252, sideW = parseFloat(cs.getPropertyValue('--side-w')) || 272;
-    const lab = document.body.classList.contains('view-lab');
+    const recital = RP.recital.active;
+    const lab = !recital && document.body.classList.contains('view-lab');
     const left = lab && W > 760 ? 14 + hudW + 8 : 0, right = lab && W > 1040 ? 14 + sideW + 8 : 0;
     const intro = !lab && document.body.classList.contains('is-idle');
-    const mobile = W <= 760 || W <= H;
-    const cx = intro && !mobile ? W*.713 : left + (W - left - right) / 2;
-    const cy = H * (intro ? (mobile ? .29 : .525) : .405);
+    const mobile = (W <= 760 || W <= H) && !(recital && H<=500 && W>H);
+    const focused = recital && RP.recital.focused;
+    const cx = recital ? W*(mobile||focused?.5:.69) : intro && !mobile ? W*.713 : left + (W - left - right) / 2;
+    const cy = H * (recital ? (mobile&&!focused?.25:.465) : intro ? (mobile ? .29 : .525) : .405);
 
     S2.lay = { intro, mobile, cx: cx, cy: cy, left: left, right: right };
     document.documentElement.style.setProperty('--stage-cx', cx + 'px');

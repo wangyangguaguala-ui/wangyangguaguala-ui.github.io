@@ -1,0 +1,93 @@
+#openRecital{margin-top:24px;padding:0 21px;gap:26px;border-radius:28px;height:49px;font-size:17px;font-weight:650;border-color:#f7c68f80;color:#ffdfa7;background:linear-gradient(115deg,#7f48575c,#50315b70)}
+#openRecital span{color:#f8deda;font-size:13px;font-weight:400}
+#openRecital:hover{background:#75486599}
+#openRecital+.program{margin-top:22px}
+body.in-recital :is(.intro,.session,.hud,.playhud,.keyhint,.actions .btn:not(#btnMute),#heartBtn,.loader,.banner,.cue){display:none!important}
+body.in-recital .topbar{background:transparent;height:58px;padding:0 4vw;justify-content:space-between}
+body.in-recital .brand{visibility:hidden}
+#recital{position:fixed;inset:0;z-index:8;pointer-events:none;--peach:#ffdaa2;--panel:linear-gradient(130deg,#281c46f2,#17102cf2)}
+#recital>*{pointer-events:auto}
+#leaveRecital{position:absolute;top:13px;left:5vw;border:0;background:none;color:#e1d7f6;padding:0 4px}
+#stageOnly{position:absolute;top:13px;left:50%;transform:translateX(-50%);border-color:#ffdaa244;color:#ffdaa2;background:#211636aa;padding:0 16px;font-size:13px}
+.recital-program{position:absolute;left:6vw;top:calc(50% - 28px);transform:translateY(-50%);width:min(36vw,462px);max-height:calc(100dvh - 212px);overflow:auto;scrollbar-width:thin;scrollbar-color:#f7d09f55 transparent;padding:4px}
+.recital-program h1{font:800 clamp(36px,4vw,66px)/1.22 'Songti SC',STSong,serif;color:#fff2dd;letter-spacing:.08em;margin:10px 0 5px}
+.recital-tip,#musicMessage{color:#d0c2df;font-size:13px;letter-spacing:.025em}
+#recitalList{margin:22px 0 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#recitalList button{display:flex;align-items:center;text-align:left;width:100%;min-width:0;gap:16px;border:1px solid transparent;border-radius:15px;background:#f7e3ff08;padding:9px 16px}
+#recitalList button:hover,#recitalList button[aria-current=true]{background:linear-gradient(115deg,#f6b8a72b,#ae8fe41a);border-color:#ffdbac77}
+#recitalList button[aria-current=true] b{color:var(--peach)}
+#recitalList em{font:italic 18px Georgia,serif;color:var(--peach);width:24px}
+#recitalList span,.recital-track{display:grid;gap:3px;min-width:0}
+#recitalList b,.recital-track b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recitalList small,.recital-track span{color:#d9cbea;font-size:12px}
+#recitalList time{margin-left:auto;font:12px var(--mono);color:#eee3fb}
+.local-line{display:flex;align-items:center;justify-content:space-between;margin:15px 0 6px}
+#recital .local-line button,.recital-player button{border:none;background:none;color:var(--peach);padding:6px 0}
+#localMode{background:#271e41;color:#e6d8fa;font:inherit;font-size:12px;padding:6px 9px;border:1px solid #f9ddff35;border-radius:12px}
+#musicMessage{font-size:12px}
+.recital-player{position:absolute;display:grid;grid-template-columns:minmax(148px,1fr) auto minmax(200px,2fr) auto;align-items:center;gap:3vw;bottom:max(3vh,env(safe-area-inset-bottom));left:5vw;right:5vw;padding:18px 2.4vw;border-radius:25px;background:var(--panel);border:1px solid #ffdebf38;box-shadow:0 18px 40px #10091f55}
+.transport,.seek{display:flex;align-items:center;gap:15px}
+.transport button{font-size:14px;min-width:30px}
+#trackPlay{border-radius:50%;height:50px;width:50px;font-size:18px;font-weight:bold;background:linear-gradient(130deg,#ffedbc,#f9b4a3);color:#3d2243}
+.seek{font:12px var(--mono);gap:10px}
+.seek input{flex:1;min-width:0;height:28px;cursor:pointer;accent-color:var(--peach)}
+#continuous{font-size:13px;border:1px solid #ffffff33;border-radius:22px;padding:8px 12px;color:#d6c7ed}
+#continuous[aria-pressed=true]{background:#ffdfb529;color:var(--peach);border-color:#ffd795aa}
+@media(max-height:700px){.recital-program h1{font-size:34px}#recitalList{margin-top:10px}#recitalList button{padding:7px 10px}.recital-program .overture{display:none}}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #openRecital{margin-top:1.3vh;font-size:15px;height:41px}
+ #openRecital+.program{margin:1.35vh 0}
+ #recital .recital-program{width:100%;left:0;top:44%;bottom:calc(123px + max(10px,env(safe-area-inset-bottom)));max-height:none;transform:none;padding:10px 5vw 18px;background:linear-gradient(#17102cd9,#17102c);border-radius:20px 20px 0 0}
+ .recital-program .overture{display:none}
+ .recital-program h1{margin:0;font-size:25px;display:inline}
+ .recital-tip{display:inline;margin-left:8px;font-size:11px;letter-spacing:0}
+ #recitalList{margin:9px 0;gap:3px}
+ #recitalList button{padding:3px 12px;gap:9px;line-height:1.25;min-height:44px}
+ #recitalList span{gap:1px}
+ #recitalList b,.recital-track b{font-size:14px}
+ #recitalList small,.recital-track span{font-size:11px}
+ .local-line{margin:8px 0 4px}
+ .recital-player{left:2vw;right:2vw;bottom:max(10px,env(safe-area-inset-bottom));padding:12px;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;border-radius:18px}
+ .transport{gap:3px}
+ #trackPlay{width:40px;height:40px}
+ .seek{grid-column:1/-1;grid-row:2}
+ #continuous{font-size:11px;padding:7px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #recital .recital-program{top:50px;bottom:78px;width:43vw;left:2vw;transform:none;max-height:none;background:none;padding:4px}
+ .recital-player{display:flex;left:2vw;right:2vw;padding:6px 14px;bottom:6px}
+ .recital-track{max-width:25%}.seek{flex:1}
+}
+
+.recital-program{display:flex;flex-direction:column;max-height:calc(100dvh - 196px)}
+.recital-program h1{font-size:clamp(32px,3.4vw,54px)}
+.recital-filter{display:flex;gap:8px;margin:13px 0 10px}
+.recital-filter>*{border:1px solid #ffdbac45;background:#19132bbb;color:#f9ebdb;border-radius:12px;padding:9px 12px;font:inherit}
+#songSearch{flex:1;min-width:0}
+#songSearch::placeholder{color:#cdbddc}
+#recitalList{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e7b89180 transparent;max-height:44vh;min-height:76px;display:block;margin:0;padding-right:4px}
+#noSongs:not([hidden])+#recitalList{display:none}
+#noSongs{color:#ecdbfb;padding:14px 0}
+#recitalList button{margin-bottom:4px}
+#recitalList button:focus-visible{outline-offset:-3px}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ #recital .recital-program{display:block;padding:8px 5vw}
+ .recital-filter{margin:6px 0}
+ .recital-filter>*{font-size:13px;padding:6px 9px}
+ #songSearch{font-size:16px}
+ #recitalList{height:calc(100% - 142px);max-height:none;min-height:86px}
+ .local-line{margin:4px 0}
+ #musicMessage{font-size:11px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #recital .recital-program{display:block}
+ .recital-program h1{font-size:22px;display:inline}
+ .recital-tip{margin-left:8px}
+ #recitalList{max-height:none;height:calc(100% - 150px)}
+ .recital-filter{margin:5px 0}
+}
+@media(max-height:760px) and (orientation:portrait){
+ #recital .recital-program{top:41%;padding-top:4px}
+ #recitalList{height:calc(100% - 142px)}
+ #musicMessage{line-height:1.2}
+}
