@@ -514,15 +514,17 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   addSignpost(548,286,Math.PI/2,'3 号楼','教学实验楼','#174740','#ffffff','#8fd4bc',4.4,1.25);
   addSignpost(714,424,0.35,'万人体育场','绕圈跑道 · 跑步赛','#9e3e22','#fff7e2','#ffd37d',4.8,1.3);
 
-  // Reusable helpers for guards, zebra crossings, bikes/ebikes, buses
-  function addGuard(x,z,rotY=0,traffic=false){
+  // Reusable helpers for patrolling guards, zebra crossings, bikes/ebikes, buses, booths, barriers
+  const patrollingGuards=[];
+  function addGuard(x,z,rotY=0,traffic=false,patrolDist=0,axis='x'){
    const g=new T.Group();
    const uniform=new T.MeshLambertMaterial({color:traffic?0x264860:0x1e354d});
    const vest=new T.MeshLambertMaterial({color:0xb8e62e});
    const skin=new T.MeshLambertMaterial({color:0xf2c8a0});
    const cap=new T.MeshLambertMaterial({color:0x182a3d});
    const legGeo=new T.BoxGeometry(.16,.68,.18);
-   for(const sx of [-.11,.11]){const l=new T.Mesh(legGeo,uniform);l.position.set(sx,.34,0);g.add(l)}
+   const legs=[];
+   for(const sx of [-.11,.11]){const l=new T.Mesh(legGeo,uniform);l.position.set(sx,.34,0);g.add(l);legs.push(l)}
    const torso=new T.Mesh(new T.BoxGeometry(.44,.62,.26),traffic?vest:uniform);torso.position.y=.99;g.add(torso);
    const head=new T.Mesh(new T.BoxGeometry(.28,.3,.28),skin);head.position.y=1.48;g.add(head);
    const hat=new T.Mesh(new T.BoxGeometry(.34,.1,.36),cap);hat.position.set(0,1.66,.03);g.add(hat);
@@ -530,7 +532,39 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
     const baton=new T.Mesh(new T.CylinderGeometry(.03,.03,.55,8),new T.MeshBasicMaterial({color:0xff4d2e}));
     baton.position.set(.32,1.28,.12);baton.rotation.z=-.5;g.add(baton);
    }
+   const baseY=groundAt(x,z);
+   g.position.set(x,baseY,z);g.rotation.y=rotY;scene.add(g);
+   if(patrolDist>0)patrollingGuards.push({g,legs,baseX:x,baseZ:z,baseY,rotY,dist:patrolDist,axis,phase:Math.random()*6.28,traffic});
+  }
+  function addBooth(x,z,rotY=0){
+   const b=new T.Group();
+   const body=new T.Mesh(new T.BoxGeometry(2.6,2.7,2.4),new T.MeshLambertMaterial({color:0xeee8d8}));
+   body.position.y=1.35;b.add(body);
+   const roof=new T.Mesh(new T.BoxGeometry(3.0,.28,2.8),new T.MeshLambertMaterial({color:0x2b504a}));
+   roof.position.y=2.82;b.add(roof);
+   const glass=new T.Mesh(new T.PlaneGeometry(1.9,1.15),new T.MeshBasicMaterial({color:0x6fa8b8,side:T.DoubleSide}));
+   glass.position.set(0,1.65,1.22);b.add(glass);
+   b.position.set(x,groundAt(x,z),z);b.rotation.y=rotY;scene.add(b);
+  }
+  function addCarBarrier(x,z,rotY=0,width=4.6){
+   const g=new T.Group();
+   const post=new T.Mesh(new T.BoxGeometry(.42,1.15,.42),new T.MeshLambertMaterial({color:0xe89c28}));
+   post.position.set(-width/2,.575,0);g.add(post);
+   const bar=new T.Mesh(new T.BoxGeometry(width,.14,.14),new T.MeshBasicMaterial({color:0xe6492d}));
+   bar.position.set(0,.98,0);g.add(bar);
    g.position.set(x,groundAt(x,z),z);g.rotation.y=rotY;scene.add(g);
+  }
+  function addTurnstile(x,z,rotY=0){
+   const tg=new T.Group();
+   const metal=new T.MeshLambertMaterial({color:0xd8dde0});
+   const scr=new T.MeshBasicMaterial({color:0x2b7cb8});
+   const arm=new T.MeshLambertMaterial({color:0xe86c3a,transparent:true,opacity:.88});
+   for(const s of [-1,1]){
+    const p=new T.Mesh(new T.BoxGeometry(.36,1.18,.82),metal);p.position.set(s*1.5,.59,0);tg.add(p);
+    const sc=new T.Mesh(new T.BoxGeometry(.22,.18,.05),scr);sc.position.set(s*1.5,1.28,.16);tg.add(sc);
+    const a=new T.Mesh(new T.BoxGeometry(1.2,.2,.07),arm);a.position.set(s*.72,.75,0);tg.add(a);
+   }
+   tg.position.set(x,groundAt(x,z),z);tg.rotation.y=rotY;scene.add(tg);
   }
   function addZebra(x,z,width,length,rotY=0){
    const g=new T.Group();
@@ -588,29 +622,52 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
    return bus;
   }
 
-  // Two security guards outside South Gate (南大门)
-  addGuard(424-4.6,515.8,0,false);
-  addGuard(424+4.6,515.8,0,false);
+  // 南大门 (424, 513): 左岗亭+人行门闸, 中间双车道车门闸, 右人行门闸+右岗亭, 2名巡逻保安
+  addBooth(392,513,0);
+  addTurnstile(401,513,0);
+  addCarBarrier(417,513,0,5.2);
+  addCarBarrier(431,513,0,5.2);
+  addTurnstile(447,513,0);
+  addBooth(456,513,0);
+  addGuard(401,516.2,0,false,2.4,'x');
+  addGuard(447,516.2,0,false,2.4,'x');
 
-  // 小北门 (636, 156): Zebra crossing to 桂花园 + traffic guard + 2 gate guards
+  // 小北门 (636, 156): 斑马线到桂花园 + 指挥交通保安 + 门外2名巡逻保安 + 双向刷脸门闸
   addZebra(636,144,10,16,0);
-  addGuard(636-4.2,158.2,0,false);
-  addGuard(636+4.2,158.2,0,false);
-  addGuard(636+5.6,133,Math.PI,true); // Security guard directing traffic at 桂花园
+  addTurnstile(636,156,0);
+  addGuard(636-4.2,158.2,0,false,2.2,'x');
+  addGuard(636+4.2,158.2,0,false,2.2,'x');
+  addGuard(636+5.6,133,Math.PI,true,1.4,'x');
 
-  // 北大门 (424, 156): Zebra crossing to 公园 + Postal Hut (left) + Green Campus Buses (right) + 2 gate guards
+  // 北大门 (424, 156): 斑马线到公园 + 左岗亭+双车门闸 + 右刷脸门闸+右岗亭 + 邮政收发室(右连着大门) + 绿色大巴(左留空车位)
   addZebra(424,144,12,16,0);
-  addGuard(424-4.6,158.2,0,false);
-  addGuard(424+4.6,158.2,0,false);
-  // Postal Express Hut on left inside 北大门
-  addStore(408,167,Math.PI,'中国邮政','快递驿站 · 北大门',0xf4f7f2,'#0d7a3c','#ffffff','#ffd84d',0x0d7a3c);
-  // Green campus buses parked on right inside 北大门
-  const parkedBus1=addBusModel(0x2e8c57,'校园绿色大巴');parkedBus1.position.set(440,groundAt(440,168),168);parkedBus1.rotation.y=Math.PI*.5;scene.add(parkedBus1);
-  const parkedBus2=addBusModel(0x2e8c57,'');parkedBus2.position.set(440,groundAt(440,173),173);parkedBus2.rotation.y=Math.PI*.5;scene.add(parkedBus2);
+  addBooth(403,156,0);
+  addCarBarrier(412,156,0,4.6);
+  addCarBarrier(420,156,0,4.6);
+  addTurnstile(434,156,0);
+  addBooth(444,156,0);
+  addGuard(412,158.4,0,false,2.2,'x');
+  addGuard(434,158.4,0,false,2.2,'x');
+  // 邮政收发室 (连着北大门右侧)
+  addStore(440,163,Math.PI,'邮政收发室','中国邮政 · 北大门',0xf4f7f2,'#0d7a3c','#ffffff','#ffd84d',0x0d7a3c);
+  // 校园绿色大巴 (左侧停2辆较小的，留出大片空车位)
+  const parkedBus1=addBusModel(0x2e8c57,'校园大巴');parkedBus1.scale?.setScalar(.72);parkedBus1.position.set(405,groundAt(405,168),168);parkedBus1.rotation.y=Math.PI*.5;scene.add(parkedBus1);
+  const parkedBus2=addBusModel(0x2e8c57,'');parkedBus2.scale?.setScalar(.72);parkedBus2.position.set(405,groundAt(405,172.5),172.5);parkedBus2.rotation.y=Math.PI*.5;scene.add(parkedBus2);
 
-  // 东门 (826, 324): 2 gate guards
-  addGuard(828.2,324-4.6,-Math.PI/2,false);
-  addGuard(828.2,324+4.6,-Math.PI/2,false);
+  // 东门 (826, 324): 2名巡逻保安 + 双向刷脸门闸
+  addTurnstile(826,324,Math.PI/2);
+  addGuard(828.2,324-4.6,-Math.PI/2,false,2.2,'z');
+  addGuard(828.2,324+4.6,-Math.PI/2,false,2.2,'z');
+
+  // 浙江理工大学大剧院入口 (351, 454)
+  const theaterDoor=new T.Group();
+  const doorGlass=new T.Mesh(new T.BoxGeometry(8.2,3.4,.35),new T.MeshBasicMaterial({color:0x1f3a4d,transparent:true,opacity:.85}));
+  doorGlass.position.y=1.7;theaterDoor.add(doorGlass);
+  const doorFrame=new T.Mesh(new T.BoxGeometry(9.0,.35,1.6),new T.MeshLambertMaterial({color:0xefe5d0}));
+  doorFrame.position.set(0,3.5,.6);theaterDoor.add(doorFrame);
+  const doorSign=makeSign('大剧院入口','浙江理工大学剧院','#1a3c59','#ffffff','#ffd87a',5.6,1.1);
+  doorSign.position.set(0,4.2,.9);theaterDoor.add(doorSign);
+  theaterDoor.position.set(362,groundAt(362,473),473);theaterDoor.rotation.y=0.55;scene.add(theaterDoor);
 
   // 西门 (202, 361): Small permanently closed gate, no turnstile/security
   const westGate=new T.Group();
@@ -634,13 +691,14 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   }
   const landing=new T.Mesh(new T.BoxGeometry(stepW+2,stepH*stepCount,3.6),stepMat);
   landing.position.set(0,(stepH*stepCount)/2,-stepCount*stepD-1.5);libSteps.add(landing);
-  libSteps.position.set(424,groundAt(424,316),316);scene.add(libSteps);
-  addBikeCluster(412,315,5,2,0,'mixed');
-  addBikeCluster(436,315,5,2,0,'mixed');
+  libSteps.position.set(424,groundAt(424,299),299);scene.add(libSteps);
+  addBikeCluster(412,300,5,2,0,'mixed');
+  addBikeCluster(436,300,5,2,0,'mixed');
 
-  // 教学区 & 宿舍楼下共享单车/电动车停放区 (2号楼最多!)
-  addBikeCluster(556,336,8,3,0,'qingju'); // 2号楼外最多滴滴青桔
-  addBikeCluster(556,310,6,2,0,'campus'); // 2号楼北侧绿色共享电动车+私人
+  // 教学区 & 宿舍楼下共享单车/电动车停放区 (2号楼两边与正前方最多!)
+  addBikeCluster(556,338,8,3,0,'qingju'); // 2号楼外最多滴滴青桔
+  addBikeCluster(538,322,4,2,Math.PI/2,'campus'); // 2号楼南侧/左侧停放区
+  addBikeCluster(574,322,4,2,Math.PI/2,'qingju'); // 2号楼北侧/右侧停放区
   addBikeCluster(556,280,6,2,0,'qingju'); // 3号楼外
   addBikeCluster(704,132,7,2,0,'mixed');  // 一区宿舍楼下
   addBikeCluster(1010,132,7,2,0,'mixed'); // 二区宿舍楼下
@@ -670,11 +728,20 @@ body:has(.race-hud:not([hidden])) .activity-hud,body:has(#stylist[open]) .activi
   const shuttle=addBusModel(0x2d80b8,'校园微公交');
   scene.add(shuttle);
   const routePts=[
-   [916,130],[1149,130],[844,130],[844,324],[826,324],[636,324],[592,324],
-   [636,324],[826,324],[844,324],[844,130],[1149,130],[916,130]
+   [916,130],[1149,130],[844,130],[844,324],[826,324],[662,324],[654,324],
+   [662,324],[826,324],[844,324],[844,130],[1149,130],[916,130]
   ];
   let segIdx=0,segT=0,waitUntil=0;
   if(typeof window!=='undefined')window.__tickShuttle=(now,dt)=>{
+   for(const pg of patrollingGuards){
+    const s=Math.sin(now*.0012+pg.phase);
+    const offset=s*pg.dist;
+    const stride=Math.sin(now*.006+pg.phase)*.35;
+    if(pg.axis==='x')pg.g.position.x=pg.baseX+offset;
+    else pg.g.position.z=pg.baseZ+offset;
+    pg.legs[0].rotation.x=stride;pg.legs[1].rotation.x=-stride;
+    pg.g.position.y=pg.baseY+Math.abs(stride)*.06;
+   }
    if(now<waitUntil)return;
    const a=routePts[segIdx],b=routePts[(segIdx+1)%routePts.length];
    const len=Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]));
